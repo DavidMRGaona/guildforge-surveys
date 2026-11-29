@@ -95,7 +95,8 @@ describe('OrganizedSurveysList', () => {
         expect(button.attributes('type')).toBe('button');
         expect(button.text()).toBe('Copiar enlace');
         const hint = wrapper.get(`#${button.attributes('aria-describedby') ?? 'missing'}`);
-        expect(hint.text()).toContain('solo sirve a las personas invitadas');
+        expect(hint.text()).toContain('solo sirve a las personas invitadas que tienen cuenta');
+        expect(hint.text()).toContain('quien no la tiene responde con el enlace de su correo');
 
         const status = wrapper.get('[data-testid="copy-status"]');
         expect(status.attributes('role')).toBe('status');

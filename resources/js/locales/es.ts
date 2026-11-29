@@ -212,7 +212,7 @@ export default {
             copy_link_done: 'Enlace para responder copiado.',
             copy_link_error: 'No se ha podido copiar. Este es el enlace: {url}',
             copy_link_hint:
-                'El enlace para responder solo sirve a las personas invitadas. Cópialo si quieres recordárselo por otro canal.',
+                'El enlace para responder solo sirve a las personas invitadas que tienen cuenta; quien no la tiene responde con el enlace de su correo. Cópialo si quieres recordárselo por otro canal.',
             send: 'Enviar',
             send_now: 'Enviar ahora',
             edit: 'Editar',
@@ -250,7 +250,7 @@ export default {
             sent_questions_hint:
                 'Así es la encuesta que han recibido. Aquí no se ven respuestas hasta que se puedan mostrar los resultados.',
             sent_questions_scale: 'De {min} a {max}',
-            sent_questions_scale_labels: 'De {min} ({minLabel}) a {max} ({maxLabel})',
+            sent_questions_scale_end: '{value} ({label})',
             sent_questions_stars: 'De 1 a {stars} estrellas',
             results_hidden_hint: 'Desmárcalas y guarda para volver a mostrarlas.',
             results_save: 'Guardar ajustes de los resultados',

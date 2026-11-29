@@ -108,11 +108,15 @@ function correctAnswers(question: OrganizerQuestionResult): string[] {
         .map((bucket) => bucket.label ?? '');
 }
 
-/** The range a scale question asks for, with its end labels when it has both. */
+/** The range a scale question asks for, each end with its label when it has one. */
 function scaleText(scale: NonNullable<SentQuestion['scale']>): string {
-    return scale.minLabel && scale.maxLabel
-        ? t('surveys.manage.sent_questions_scale_labels', { ...scale })
-        : t('surveys.manage.sent_questions_scale', { min: scale.min, max: scale.max });
+    const end = (value: number, label: string | null): string =>
+        label ? t('surveys.manage.sent_questions_scale_end', { value, label }) : String(value);
+
+    return t('surveys.manage.sent_questions_scale', {
+        min: end(scale.min, scale.minLabel),
+        max: end(scale.max, scale.maxLabel),
+    });
 }
 
 /** What a sent question offers to choose from, "Other" last when it takes one. */

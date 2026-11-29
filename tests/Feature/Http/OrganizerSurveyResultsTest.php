@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Surveys\Application\DTOs\Respondent;
+use Modules\Surveys\Application\Services\AvailabilitySlotFormatter;
 use Modules\Surveys\Application\Services\SubmissionService;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
 use Modules\Surveys\Domain\Entities\Survey;
@@ -18,6 +19,7 @@ use Modules\Surveys\Domain\Entities\SurveyTemplate;
 use Modules\Surveys\Domain\Enums\SurveyKind;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
+use Modules\Surveys\Domain\ValueObjects\Definition\Slot;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\SurveyTemplateId;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
@@ -175,6 +177,39 @@ final class OrganizerSurveyResultsTest extends ModuleTestCase
                 ->where('questions.9.rows', ['Ambiente', 'Ritmo'])
                 ->where('questions.9.columns', ['Mal', 'Bien'])
                 ->where('questions.10.options', ['Rol', 'Wargames', 'Tablero']));
+    }
+
+    public function test_dates_and_files_are_shown_without_anything_sent(): void
+    {
+        $definition = SurveyDefinitionTest::everyTypeDefinition();
+        $definition['sections'][] = [
+            'id' => 's-3',
+            'title' => null,
+            'description' => null,
+            'next' => null,
+            'questions' => [
+                [
+                    'id' => 'q-dates', 'key' => null, 'type' => 'availability', 'title' => '¿Qué día te viene bien?', 'help' => null, 'required' => false,
+                    'slots' => [['id' => 'd-1', 'date' => '2030-01-12'], ['id' => 'd-2', 'starts_at' => '2030-01-17T17:00:00+00:00']],
+                ],
+                [
+                    'id' => 'q-file', 'key' => null, 'type' => 'file', 'title' => 'Una foto de la mesa', 'help' => null, 'required' => false,
+                    'file' => ['accept' => ['image'], 'max_mb' => 5],
+                ],
+            ],
+        ];
+        $survey = $this->opened(anonymous: true, definition: $definition);
+        $slots = $this->app->make(AvailabilitySlotFormatter::class);
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('questions', 13)
+                ->where('questions.11.id', 'q-dates')
+                ->where('questions.11.type', 'availability')
+                ->where('questions.11.options', [$slots->label(new Slot('d-1', date: '2030-01-12')), $slots->label(new Slot('d-2', startsAt: '2030-01-17T17:00:00+00:00'))])
+                ->where('questions.12.id', 'q-file')
+                ->where('questions.12.type', 'file')
+                ->where('questions.12.options', []));
     }
 
     public function test_whoever_answered_still_cannot_open_the_page(): void
