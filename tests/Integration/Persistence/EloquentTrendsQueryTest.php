@@ -6,6 +6,7 @@ namespace Modules\Surveys\Tests\Integration\Persistence;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Surveys\Application\Contracts\ResponseStoreInterface;
 use Modules\Surveys\Domain\Entities\Survey;
@@ -107,6 +108,16 @@ final class EloquentTrendsQueryTest extends ModuleTestCase
         $query = new EloquentTrendsQuery;
 
         $this->assertSame([(string) $ana->id => 'Persona 1'], $query->userNames([(string) $ana->id, '00000000-0000-4000-8000-000000000000']));
+    }
+
+    public function test_user_names_leave_out_bots(): void
+    {
+        $ana = UserModel::factory()->create(['name' => 'Persona 1']);
+        $bot = UserModel::factory()->create(['name' => 'surveys-test-bot']);
+        DB::table('users')->where('id', $bot->id)->update(['bot_key' => 'surveys.test']);
+        $query = new EloquentTrendsQuery;
+
+        $this->assertSame([(string) $ana->id => 'Persona 1'], $query->userNames([(string) $ana->id, (string) $bot->id]));
     }
 
     private function survey(): SurveyId

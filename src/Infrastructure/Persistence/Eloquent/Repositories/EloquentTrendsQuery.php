@@ -108,7 +108,7 @@ final readonly class EloquentTrendsQuery implements TrendsQueryInterface
     {
         $names = [];
         foreach ($this->batches($userIds) as $batch) {
-            foreach (DB::table('users')->whereIn('id', $batch)->get(['id', 'name']) as $row) {
+            foreach (DB::table('users')->whereIn('id', $batch)->whereNull('bot_key')->get(['id', 'name']) as $row) {
                 $names[$this->string($row->id)] = $this->string($row->name);
             }
         }
