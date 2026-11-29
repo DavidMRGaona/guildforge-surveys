@@ -21,6 +21,13 @@ export interface OrganizedSurvey {
     rejectionReason: string | null;
     responses: number;
     audienceSize: number;
+    /**
+     * While open, how many of its audience were sent the invitation; null while that is not
+     * certain (anybody still waiting for it), so no number is shown rather than a wrong one.
+     */
+    invited: number | null;
+    /** While open, the absolute address to answer; it only works for the people invited. */
+    respondUrl: string | null;
     /** Only while it can still be sent (a draft, offered, scheduled or rejected). */
     sendUrl: string | null;
     /** Prepared before its subject ends: whether it goes out by itself then, and how much later. */

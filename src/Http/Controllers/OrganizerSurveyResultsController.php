@@ -22,11 +22,13 @@ use Modules\Surveys\Domain\Exceptions\InvalidSurveyStateException;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\SubjectSnapshot;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
+use Modules\Surveys\Http\Support\QuestionsPayload;
 use Modules\Surveys\Http\Support\ResultsPayload;
 
 /**
  * A subject survey's results for its organizer on the public site, under the same rule as the
- * panel (an anonymous survey waits for its close and its minimum), and how they show.
+ * panel (an anonymous survey waits for its close and its minimum), and how they show. While they
+ * wait, the organizer still reads the questions sent.
  */
 final class OrganizerSurveyResultsController extends Controller
 {
@@ -37,6 +39,7 @@ final class OrganizerSurveyResultsController extends Controller
         private readonly OrganizerSurveyService $service,
         private readonly SeoMetadataFactoryInterface $seo,
         private readonly AvailabilityDateService $dates,
+        private readonly QuestionsPayload $questions,
     ) {}
 
     public function show(Request $request, string $survey): Response
@@ -46,6 +49,7 @@ final class OrganizerSurveyResultsController extends Controller
         abort_unless($this->gate->canManage((string) $request->user()?->getAuthIdentifier(), $found), 403);
 
         $subject = $found->subject();
+        $results = $this->results->forOrganizer($found->id());
 
         return Inertia::render('Surveys/Manage/Results', [
             'survey' => [
@@ -55,7 +59,10 @@ final class OrganizerSurveyResultsController extends Controller
                 'closed' => $found->status() === SurveyStatus::Closed,
             ],
             'subject' => ['title' => $subject->title],
-            'results' => ResultsPayload::forOrganizer($this->results->forOrganizer($found->id())),
+            'results' => ResultsPayload::forOrganizer($results),
+            // While the results wait, what was asked is still there to read: the questions
+            // alone, built from the definition, never from the answers
+            'questions' => $results->visible ? null : $this->questions->of($found->definition()),
             'hiddenQuestions' => array_values(array_map(
                 static fn ($question): array => ['id' => $question->id, 'title' => $question->title],
                 array_filter($found->definition()->questions(), static fn ($question): bool => $found->results()->isHidden($question->id)),

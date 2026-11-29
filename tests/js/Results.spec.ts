@@ -68,6 +68,7 @@ function props(overrides: Partial<ManageResultsProps> = {}): ManageResultsProps 
         settingsUrl: '/encuestas/gestionar/s-1/resultados',
         chooseDateUrl: null,
         backUrl: '/encuestas/de/thing/thing-1',
+        questions: null,
         ...overrides,
     };
 }
@@ -251,6 +252,117 @@ describe('Results', () => {
 
         expect(wrapper.get('[data-testid="hidden-notice"]').text()).toContain('cuando cierre');
         expect(wrapper.find('[data-chart]').exists()).toBe(false);
+    });
+
+    it('shows the questions sent, read only, while the results wait', () => {
+        const wrapper = mount(Results, {
+            props: props({
+                survey: { id: 's-1', title: 'Valora la partida', anonymous: true, closed: false },
+                results: {
+                    visible: false,
+                    hiddenReason: 'not_closed',
+                    responses: 3,
+                    audienceSize: 4,
+                    rate: 0.75,
+                    questions: [],
+                    quiz: null,
+                },
+                hiddenQuestions: [],
+                questions: [
+                    {
+                        id: 'q-1',
+                        title: '¿Repetirías?',
+                        help: 'Piensa en la partida entera',
+                        type: 'single_choice',
+                        required: true,
+                        options: ['Sí', 'No'],
+                        allowOther: true,
+                        rows: [],
+                        columns: [],
+                        scale: null,
+                        stars: null,
+                    },
+                    {
+                        id: 'q-2',
+                        title: '¿Qué tal cada parte?',
+                        help: null,
+                        type: 'grid',
+                        required: false,
+                        options: [],
+                        allowOther: false,
+                        rows: ['Ambiente', 'Ritmo'],
+                        columns: ['Mal', 'Bien'],
+                        scale: null,
+                        stars: null,
+                    },
+                    {
+                        id: 'q-3',
+                        title: '¿Cuánto te divertiste?',
+                        help: null,
+                        type: 'linear_scale',
+                        required: true,
+                        options: [],
+                        allowOther: false,
+                        rows: [],
+                        columns: [],
+                        scale: { min: 1, max: 5, minLabel: 'Nada', maxLabel: 'Mucho' },
+                        stars: null,
+                    },
+                    {
+                        id: 'q-4',
+                        title: '¿Cuánto repetirías?',
+                        help: null,
+                        type: 'linear_scale',
+                        required: false,
+                        options: [],
+                        allowOther: false,
+                        rows: [],
+                        columns: [],
+                        scale: { min: 0, max: 10, minLabel: null, maxLabel: 'Seguro' },
+                        stars: null,
+                    },
+                    {
+                        id: 'q-5',
+                        title: 'Del 1 al 3',
+                        help: null,
+                        type: 'linear_scale',
+                        required: false,
+                        options: [],
+                        allowOther: false,
+                        rows: [],
+                        columns: [],
+                        scale: { min: 1, max: 3, minLabel: null, maxLabel: null },
+                        stars: null,
+                    },
+                ],
+            }),
+        });
+
+        const sent = wrapper.get('[data-testid="sent-questions"]');
+        expect(sent.get('h2').text()).toBe('Preguntas enviadas');
+        const items = sent.findAll('li[data-question]');
+        expect(items).toHaveLength(5);
+        expect(items[0]?.get('h3').text()).toBe('¿Repetirías?');
+        expect(items[0]?.text()).toContain('Opción única');
+        expect(items[0]?.text()).toContain('Obligatoria');
+        expect(items[0]?.text()).toContain('Piensa en la partida entera');
+        expect(items[0]?.findAll('ul li').map((item) => item.text())).toEqual(['Sí', 'No', 'Otra']);
+        expect(items[1]?.text()).toContain('Ambiente');
+        expect(items[1]?.text()).toContain('Bien');
+        expect(items[2]?.text()).toContain('De 1 (Nada) a 5 (Mucho)');
+        // A single end label still shows, next to its own end
+        expect(items[3]?.text()).toContain('De 0 a 10 (Seguro)');
+        expect(items[4]?.text()).toContain('De 1 a 3');
+        // Read only: nothing to answer and no setting of the results
+        expect(sent.find('input').exists()).toBe(false);
+        expect(sent.find('button').exists()).toBe(false);
+        expect(wrapper.find('[data-chart]').exists()).toBe(false);
+    });
+
+    it('shows no separate questions while the results are on show', () => {
+        const wrapper = mount(Results, { props: props() });
+
+        expect(wrapper.find('[data-testid="sent-questions"]').exists()).toBe(false);
     });
 
     it('lists the files sent, images with a preview, and never offers to leave them out', () => {

@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Surveys\Application\DTOs\Respondent;
+use Modules\Surveys\Application\Services\AvailabilitySlotFormatter;
 use Modules\Surveys\Application\Services\SubmissionService;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
 use Modules\Surveys\Domain\Entities\Survey;
@@ -18,9 +19,11 @@ use Modules\Surveys\Domain\Entities\SurveyTemplate;
 use Modules\Surveys\Domain\Enums\SurveyKind;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
+use Modules\Surveys\Domain\ValueObjects\Definition\Slot;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\SurveyTemplateId;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
+use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
 use Tests\Support\Modules\ModuleTestCase;
 
 final class OrganizerSurveyResultsTest extends ModuleTestCase
@@ -77,7 +80,9 @@ final class OrganizerSurveyResultsTest extends ModuleTestCase
                 ->where('results.questions.0.chartType', 'bar')
                 ->where('results.questions.0.chartTypes', ['bar', 'pie'])
                 ->where('results.questions.1.texts', ['Muy bien'])
-                ->where('settingsUrl', route('surveys.manage.results.update', $survey->id()->value)));
+                ->where('settingsUrl', route('surveys.manage.results.update', $survey->id()->value))
+                // The results already show each question
+                ->where('questions', null));
     }
 
     public function test_an_anonymous_open_survey_waits_until_it_closes(): void
@@ -92,6 +97,129 @@ final class OrganizerSurveyResultsTest extends ModuleTestCase
                 ->where('results.visible', false)
                 ->where('results.hiddenReason', 'not_closed')
                 ->where('results.questions', []));
+    }
+
+    public function test_the_organizer_sees_the_questions_sent_while_the_results_wait(): void
+    {
+        $survey = $this->opened(anonymous: true);
+        $this->answer($survey, 0, 'si');
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('results.visible', false)
+                ->where('results.questions', [])
+                ->has('questions', 2)
+                ->has('questions.0', fn (Assert $question) => $question
+                    ->where('id', 'q-single')
+                    ->where('title', '¿Repetirías?')
+                    ->where('help', null)
+                    ->where('type', 'single_choice')
+                    ->where('required', true)
+                    ->where('options', ['Sí', 'No'])
+                    ->where('allowOther', false)
+                    ->where('rows', [])
+                    ->where('columns', [])
+                    ->where('scale', null)
+                    ->where('stars', null))
+                ->where('questions.1.id', 'q-text')
+                ->where('questions.1.type', 'paragraph')
+                ->where('questions.1.required', false)
+                ->where('questions.1.options', []));
+    }
+
+    public function test_the_questions_below_the_minimum_are_shown_too(): void
+    {
+        $survey = $this->opened(anonymous: true);
+        $this->answer($survey, 0, 'si');
+        $survey->close(now()->toDateTimeImmutable());
+        $this->surveys->save($survey);
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('results.hiddenReason', 'below_minimum')
+                ->has('questions', 2));
+    }
+
+    public function test_the_questions_carry_no_answer_and_no_count(): void
+    {
+        $survey = $this->opened(anonymous: true);
+        foreach ([0, 1, 2] as $player) {
+            $this->answer($survey, $player, 'si');
+        }
+
+        $page = $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))->viewData('page');
+        $this->assertIsArray($page);
+        $questions = $page['props']['questions'];
+        $this->assertIsArray($questions);
+
+        $encoded = (string) json_encode($questions);
+        $this->assertStringNotContainsString('Muy bien', $encoded);
+        foreach ($questions as $question) {
+            $this->assertIsArray($question);
+            $this->assertSame(['id', 'title', 'help', 'type', 'required', 'options', 'allowOther', 'rows', 'columns', 'scale', 'stars'], array_keys($question));
+        }
+    }
+
+    public function test_every_kind_of_question_shows_its_options(): void
+    {
+        $survey = $this->opened(anonymous: true, definition: SurveyDefinitionTest::everyTypeDefinition());
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('questions', 11)
+                ->where('questions.2.id', 'q-single')
+                ->where('questions.2.options', ['Uno', 'Dos'])
+                ->where('questions.2.allowOther', true)
+                ->where('questions.5.id', 'q-scale')
+                ->where('questions.5.scale', ['min' => 1, 'max' => 5, 'minLabel' => 'Nada', 'maxLabel' => 'Mucho'])
+                ->where('questions.6.stars', 5)
+                ->where('questions.9.id', 'q-grid')
+                ->where('questions.9.rows', ['Ambiente', 'Ritmo'])
+                ->where('questions.9.columns', ['Mal', 'Bien'])
+                ->where('questions.10.options', ['Rol', 'Wargames', 'Tablero']));
+    }
+
+    public function test_dates_and_files_are_shown_without_anything_sent(): void
+    {
+        $definition = SurveyDefinitionTest::everyTypeDefinition();
+        $definition['sections'][] = [
+            'id' => 's-3',
+            'title' => null,
+            'description' => null,
+            'next' => null,
+            'questions' => [
+                [
+                    'id' => 'q-dates', 'key' => null, 'type' => 'availability', 'title' => '¿Qué día te viene bien?', 'help' => null, 'required' => false,
+                    'slots' => [['id' => 'd-1', 'date' => '2030-01-12'], ['id' => 'd-2', 'starts_at' => '2030-01-17T17:00:00+00:00']],
+                ],
+                [
+                    'id' => 'q-file', 'key' => null, 'type' => 'file', 'title' => 'Una foto de la mesa', 'help' => null, 'required' => false,
+                    'file' => ['accept' => ['image'], 'max_mb' => 5],
+                ],
+            ],
+        ];
+        $survey = $this->opened(anonymous: true, definition: $definition);
+        $slots = $this->app->make(AvailabilitySlotFormatter::class);
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('questions', 13)
+                ->where('questions.11.id', 'q-dates')
+                ->where('questions.11.type', 'availability')
+                ->where('questions.11.options', [$slots->label(new Slot('d-1', date: '2030-01-12')), $slots->label(new Slot('d-2', startsAt: '2030-01-17T17:00:00+00:00'))])
+                ->where('questions.12.id', 'q-file')
+                ->where('questions.12.type', 'file')
+                ->where('questions.12.options', []));
+    }
+
+    public function test_whoever_answered_still_cannot_open_the_page(): void
+    {
+        $survey = $this->opened(anonymous: true);
+        $this->answer($survey, 0, 'si');
+
+        $this->actingAs($this->players[0])->get(route('surveys.manage.results', $survey->id()->value))->assertForbidden();
+        $this->app->make('auth')->forgetGuards();
+        $this->get(route('surveys.manage.results', $survey->id()->value))->assertRedirect();
     }
 
     public function test_strangers_cannot_see_or_configure_the_results(): void
@@ -171,22 +299,28 @@ final class OrganizerSurveyResultsTest extends ModuleTestCase
         );
     }
 
-    private function opened(bool $anonymous): Survey
+    /**
+     * @param  array<string, mixed>|null  $definition
+     */
+    private function opened(bool $anonymous, ?array $definition = null): Survey
     {
-        $survey = $this->offered($anonymous);
+        $survey = $this->offered($anonymous, $definition);
         $this->app->make(SurveyLifecycleService::class)->open($survey->id());
 
         return $this->surveys->findOrFail($survey->id());
     }
 
-    private function offered(bool $anonymous): Survey
+    /**
+     * @param  array<string, mixed>|null  $definition
+     */
+    private function offered(bool $anonymous, ?array $definition = null): Survey
     {
         $template = new SurveyTemplate(
             SurveyTemplateId::generate(),
             'Valoración de ejemplo',
             null,
             SurveyKind::Form,
-            SurveyDefinition::fromArray(['sections' => [[
+            SurveyDefinition::fromArray($definition ?? ['sections' => [[
                 'id' => 's-1',
                 'title' => null,
                 'description' => null,

@@ -19,7 +19,7 @@ En cuanto una encuesta de lo que organizas sale, puedes ver sus resultados. Si h
 2. Arriba está la **Participación**: las **Respuestas** y la **Tasa de respuesta**.
 3. Debajo, cada pregunta tiene su gráfica y una tabla con los datos. Las respuestas de texto salen en una lista.
 
-En una encuesta **anónima** ves el total de cada pregunta, nunca quién respondió qué. Sus resultados salen cuando cierra y solo con un mínimo de respuestas. En una encuesta con nombre, en las votaciones ves quién eligió cada opción.
+En una encuesta **anónima** ves el total de cada pregunta, nunca quién respondió qué. Sus resultados salen cuando cierra y solo con un mínimo de respuestas. Mientras tanto ves la lista de **Preguntas enviadas**, con sus opciones y sin ninguna respuesta. En una encuesta con nombre, en las votaciones ves quién eligió cada opción.
 
 ## Elegir qué se ve
 
@@ -45,7 +45,7 @@ Solo cuentan las encuestas cuyos resultados ya se pueden ver, y cada punto neces
 
 ## Si algo no sale bien
 
-- **No veo los resultados de una encuesta anónima**: aún no ha cerrado o no tiene respuestas suficientes para mostrarlos sin delatar a nadie.
+- **No veo los resultados de una encuesta anónima**: aún no ha cerrado o no tiene respuestas suficientes para mostrarlos sin delatar a nadie. Las preguntas que enviaste sí están, en **Preguntas enviadas**.
 - **No hay tendencias**: aparecen cuando lo que organizas tiene encuestas enviadas a partir de una plantilla.
 
 [[action:surveys.manage.trends|Ver las tendencias|if=surveys.has_trends]]

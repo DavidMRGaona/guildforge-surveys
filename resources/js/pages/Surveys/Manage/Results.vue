@@ -14,6 +14,7 @@ import type {
     ChartType,
     ManageResultsProps,
     OrganizerQuestionResult,
+    SentQuestion,
 } from '../../../types/Results';
 
 const props = defineProps<ManageResultsProps>();
@@ -105,6 +106,24 @@ function correctAnswers(question: OrganizerQuestionResult): string[] {
     return question.buckets
         .filter((bucket) => ids.includes(bucket.key))
         .map((bucket) => bucket.label ?? '');
+}
+
+/** The range a scale question asks for, each end with its label when it has one. */
+function scaleText(scale: NonNullable<SentQuestion['scale']>): string {
+    const end = (value: number, label: string | null): string =>
+        label ? t('surveys.manage.sent_questions_scale_end', { value, label }) : String(value);
+
+    return t('surveys.manage.sent_questions_scale', {
+        min: end(scale.min, scale.minLabel),
+        max: end(scale.max, scale.maxLabel),
+    });
+}
+
+/** What a sent question offers to choose from, "Other" last when it takes one. */
+function sentOptions(question: SentQuestion): string[] {
+    return question.allowOther
+        ? [...question.options, t('surveys.respond.other')]
+        : question.options;
 }
 
 function isHidden(id: string): boolean {
@@ -235,6 +254,77 @@ function save(): void {
         >
             {{ hiddenNotice }}
         </p>
+
+        <section
+            v-if="props.questions"
+            :class="[CARD_CLASS, 'space-y-4 p-4 sm:p-6']"
+            aria-labelledby="sent-questions-title"
+            data-testid="sent-questions"
+        >
+            <div class="space-y-1">
+                <h2 id="sent-questions-title" class="text-lg font-semibold text-base-primary">
+                    {{ t('surveys.manage.sent_questions_title') }}
+                </h2>
+                <p class="text-sm text-base-secondary">
+                    {{ t('surveys.manage.sent_questions_hint') }}
+                </p>
+            </div>
+            <ol class="divide-y divide-(--color-border)">
+                <li
+                    v-for="question in props.questions"
+                    :key="question.id"
+                    class="space-y-2 py-4 first:pt-0 last:pb-0"
+                    :data-question="question.id"
+                >
+                    <h3 class="font-semibold break-words text-base-primary">
+                        {{ question.title }}
+                    </h3>
+                    <p class="flex flex-wrap gap-2 text-sm text-base-secondary">
+                        <span>{{ t(`surveys.editor.types.${question.type}`) }}</span>
+                        <span
+                            v-if="question.required"
+                            :class="[BADGE_CLASS, 'bg-muted text-base-primary']"
+                        >
+                            {{ t('surveys.respond.required') }}
+                        </span>
+                    </p>
+                    <p v-if="question.help" class="text-sm break-words text-base-secondary">
+                        {{ question.help }}
+                    </p>
+                    <ul
+                        v-if="sentOptions(question).length > 0"
+                        class="list-disc space-y-1 ps-5 text-sm break-words text-base-primary"
+                    >
+                        <li v-for="(option, index) in sentOptions(question)" :key="index">
+                            {{ option }}
+                        </li>
+                    </ul>
+                    <dl
+                        v-if="question.rows.length > 0"
+                        class="grid gap-2 text-sm text-base-primary sm:grid-cols-2"
+                    >
+                        <div>
+                            <dt class="font-medium text-base-secondary">
+                                {{ t('surveys.editor.grid_rows') }}
+                            </dt>
+                            <dd class="break-words">{{ question.rows.join(' · ') }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-medium text-base-secondary">
+                                {{ t('surveys.editor.grid_columns') }}
+                            </dt>
+                            <dd class="break-words">{{ question.columns.join(' · ') }}</dd>
+                        </div>
+                    </dl>
+                    <p v-if="question.scale" class="text-sm break-words text-base-primary">
+                        {{ scaleText(question.scale) }}
+                    </p>
+                    <p v-if="question.stars" class="text-sm text-base-primary">
+                        {{ t('surveys.manage.sent_questions_stars', { stars: question.stars }) }}
+                    </p>
+                </li>
+            </ol>
+        </section>
 
         <QuizResults
             v-if="props.results.visible && props.results.quiz"

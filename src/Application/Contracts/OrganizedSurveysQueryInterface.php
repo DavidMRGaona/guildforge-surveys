@@ -7,6 +7,8 @@ namespace Modules\Surveys\Application\Contracts;
 /**
  * The subject surveys an organizer manages on the public site, as their pages show them.
  * Dismissed offers are left out, and so is anything the person no longer manages (asked live).
+ * An open survey says how many of its audience were sent the invitation (null while that is not
+ * certain) and the address where they answer.
  *
  * @phpstan-type OrganizedSurvey array{
  *     id: string,
@@ -18,6 +20,8 @@ namespace Modules\Surveys\Application\Contracts;
  *     rejectionReason: ?string,
  *     responses: int,
  *     audienceSize: int,
+ *     invited: ?int,
+ *     respondUrl: ?string,
  *     sendUrl: ?string,
  *     sendOnEnd: bool,
  *     sendDelayHours: int,

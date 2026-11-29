@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\Surveys\Tests\Feature\Http;
 
 use App\Application\Surveys\DTOs\SurveyAudienceDTO;
+use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Surveys\Application\Contracts\SurveyNotifierInterface;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
@@ -19,6 +21,7 @@ use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\SurveyTemplateId;
+use Modules\Surveys\Notifications\SurveyInvitation;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
 use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
 use Tests\Support\Modules\ModuleTestCase;
@@ -78,6 +81,75 @@ final class OrganizerSurveyControllerTest extends ModuleTestCase
                 ->where('surveys.0.status', 'to_send')
                 ->where('surveys.0.sendUrl', route('surveys.manage.send', $offered->id()->value))
                 ->where('surveys.0.dismissUrl', route('surveys.manage.dismiss', $offered->id()->value)));
+    }
+
+    public function test_an_open_survey_says_how_many_were_told_and_where_to_answer(): void
+    {
+        $survey = $this->offered();
+        $this->app->make(SurveyLifecycleService::class)->open($survey->id());
+        $id = $survey->id()->value;
+
+        $page = $this->actingAs($this->organizer)->get(route('surveys.subject', [ExampleThingSource::TYPE, 'thing-1']));
+
+        $page->assertInertia(fn (Assert $page) => $page
+            ->where('surveys.0.status', 'open')
+            ->where('surveys.0.invited', 2)
+            ->where('surveys.0.respondUrl', route('surveys.respond', $id)));
+        // Absolute, so it can be pasted anywhere
+        $this->assertStringStartsWith(config('app.url').'/', route('surveys.respond', $id));
+    }
+
+    public function test_the_count_is_who_the_invitation_went_to(): void
+    {
+        $kept = UserModel::factory()->create();
+        $anonymized = UserModel::factory()->create();
+        $deactivated = UserModel::factory()->create();
+        ExampleThingSource::$audience = new SurveyAudienceDTO(
+            [$kept->id, $anonymized->id, $deactivated->id],
+            [new SurveyGuestDTO('guest-1', 'Invitada', 'invitada@example.test')],
+        );
+        $survey = $this->offered();
+        $this->app->make(SurveyLifecycleService::class)->open($survey->id(), notify: false);
+
+        // Gone between fixing the audience and sending: nobody is told on their behalf
+        $anonymized->forceFill(['anonymized_at' => now()])->save();
+        $deactivated->delete();
+        $this->app->make(SurveyNotifierInterface::class)->notifyOpened($survey->id());
+
+        Notification::assertSentTo($kept, SurveyInvitation::class);
+        Notification::assertNotSentTo($anonymized, SurveyInvitation::class);
+        $this->actingAs($this->organizer)->get(route('surveys.subject', [ExampleThingSource::TYPE, 'thing-1']))
+            ->assertInertia(fn (Assert $page) => $page->where('surveys.0.invited', 2));
+    }
+
+    public function test_the_count_is_left_out_while_anyone_is_still_to_be_told(): void
+    {
+        $survey = $this->offered();
+        $this->app->make(SurveyLifecycleService::class)->open($survey->id(), notify: false);
+
+        $this->actingAs($this->organizer)->get(route('surveys.subject', [ExampleThingSource::TYPE, 'thing-1']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('surveys.0.status', 'open')
+                ->where('surveys.0.invited', null)
+                ->where('surveys.0.respondUrl', route('surveys.respond', $survey->id()->value)));
+    }
+
+    public function test_a_survey_not_open_has_no_count_and_no_link(): void
+    {
+        $this->offered();
+        $closed = $this->offered();
+        $this->app->make(SurveyLifecycleService::class)->open($closed->id());
+        $closed = $this->surveys->findOrFail($closed->id());
+        $closed->close(now()->toDateTimeImmutable());
+        $this->surveys->save($closed);
+
+        $this->actingAs($this->organizer)->get(route('surveys.subject', [ExampleThingSource::TYPE, 'thing-1']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('surveys', 2)
+                ->where('surveys.0.invited', null)
+                ->where('surveys.0.respondUrl', null)
+                ->where('surveys.1.invited', null)
+                ->where('surveys.1.respondUrl', null));
     }
 
     public function test_others_cannot_see_the_subject_page(): void

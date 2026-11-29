@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { router } from '@inertiajs/vue3';
 import OrganizedSurveysList from '../../resources/js/components/OrganizedSurveysList.vue';
@@ -16,6 +16,8 @@ function survey(overrides: Partial<OrganizedSurvey>): OrganizedSurvey {
         rejectionReason: null,
         responses: 0,
         audienceSize: 0,
+        invited: null,
+        respondUrl: null,
         sendUrl: '/encuestas/s-1/enviar',
         sendOnEnd: false,
         sendDelayHours: 0,
@@ -30,6 +32,109 @@ function survey(overrides: Partial<OrganizedSurvey>): OrganizedSurvey {
 }
 
 describe('OrganizedSurveysList', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    function open(overrides: Partial<OrganizedSurvey> = {}): OrganizedSurvey {
+        return survey({
+            status: 'open',
+            sendUrl: null,
+            dismissUrl: null,
+            responses: 1,
+            audienceSize: 4,
+            invited: 4,
+            respondUrl: 'https://example.test/encuestas/s-1',
+            ...overrides,
+        });
+    }
+
+    function stubClipboard(writeText: (text: string) => Promise<void>): void {
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    }
+
+    it('says the invited people were told, without naming a channel', () => {
+        const wrapper = mount(OrganizedSurveysList, { props: { surveys: [open()] } });
+
+        const line = wrapper.get('[data-testid="invited"]');
+        expect(line.text()).toBe(
+            'Se ha avisado a las 4 personas invitadas; cada una lo recibe según sus preferencias de avisos.'
+        );
+        expect(line.text()).not.toMatch(/correo|campana/i);
+    });
+
+    it('speaks of one person when only one was told', () => {
+        const wrapper = mount(OrganizedSurveysList, {
+            props: { surveys: [open({ invited: 1, audienceSize: 1 })] },
+        });
+
+        expect(wrapper.get('[data-testid="invited"]').text()).toBe(
+            'Se ha avisado a la persona invitada; lo recibe según sus preferencias de avisos.'
+        );
+    });
+
+    it('leaves the line out when the number is not certain or nobody was told', () => {
+        const wrapper = mount(OrganizedSurveysList, {
+            props: {
+                surveys: [open({ id: 's-1', invited: null }), open({ id: 's-2', invited: 0 })],
+            },
+        });
+
+        expect(wrapper.find('[data-testid="invited"]').exists()).toBe(false);
+    });
+
+    it('copies the address to answer, says so and explains who it works for', async () => {
+        vi.useFakeTimers();
+        const writeText = vi.fn((): Promise<void> => Promise.resolve());
+        stubClipboard(writeText);
+        const wrapper = mount(OrganizedSurveysList, { props: { surveys: [open()] } });
+
+        const button = wrapper.get('[data-testid="copy-link"]');
+        expect(button.element.tagName).toBe('BUTTON');
+        expect(button.attributes('type')).toBe('button');
+        expect(button.text()).toBe('Copiar enlace');
+        const hint = wrapper.get(`#${button.attributes('aria-describedby') ?? 'missing'}`);
+        expect(hint.text()).toContain('solo sirve a las personas invitadas que tienen cuenta');
+        expect(hint.text()).toContain('quien no la tiene responde con el enlace de su correo');
+
+        const status = wrapper.get('[data-testid="copy-status"]');
+        expect(status.attributes('role')).toBe('status');
+        expect(status.text()).toBe('');
+
+        await button.trigger('click');
+        await vi.dynamicImportSettled();
+
+        expect(writeText).toHaveBeenCalledWith('https://example.test/encuestas/s-1');
+        expect(button.text()).toBe('Copiado');
+        expect(status.text()).toBe('Enlace para responder copiado.');
+
+        await vi.advanceTimersByTimeAsync(4000);
+        expect(button.text()).toBe('Copiar enlace');
+        expect(status.text()).toBe('');
+    });
+
+    it('shows the address when the browser refuses to copy it', async () => {
+        stubClipboard(() => Promise.reject(new Error('denied')));
+        const wrapper = mount(OrganizedSurveysList, { props: { surveys: [open()] } });
+
+        await wrapper.get('[data-testid="copy-link"]').trigger('click');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(wrapper.get('[data-testid="copy-status"]').text()).toBe(
+            'No se ha podido copiar. Este es el enlace: https://example.test/encuestas/s-1'
+        );
+        expect(wrapper.get('[data-testid="copy-link"]').text()).toBe('Copiar enlace');
+    });
+
+    it('offers no link for a survey that is not open', () => {
+        const wrapper = mount(OrganizedSurveysList, {
+            props: { surveys: [survey({ status: 'closed', sendUrl: null })] },
+        });
+
+        expect(wrapper.find('[data-testid="copy-link"]').exists()).toBe(false);
+    });
+
     it('tells how a prepared survey goes out on the end, without sending it now', () => {
         const wrapper = mount(OrganizedSurveysList, {
             props: {
