@@ -205,6 +205,14 @@ export default {
             pending_review_hint: 'Saldrá cuando alguien la apruebe.',
             rejection_reason: 'Motivo del rechazo: {reason}',
             response_rate: '{responses} de {audience} han respondido',
+            invited_notice:
+                'Se ha avisado a la persona invitada; lo recibe según sus preferencias de avisos. | Se ha avisado a las {count} personas invitadas; cada una lo recibe según sus preferencias de avisos.',
+            copy_link: 'Copiar enlace',
+            copy_link_copied: 'Copiado',
+            copy_link_done: 'Enlace para responder copiado.',
+            copy_link_error: 'No se ha podido copiar. Este es el enlace: {url}',
+            copy_link_hint:
+                'El enlace para responder solo sirve a las personas invitadas. Cópialo si quieres recordárselo por otro canal.',
             send: 'Enviar',
             send_now: 'Enviar ahora',
             edit: 'Editar',
@@ -238,6 +246,12 @@ export default {
             results_will_hide: 'Se ocultará al guardar.',
             results_left_out: 'Oculta',
             results_hidden_title: 'Preguntas ocultas',
+            sent_questions_title: 'Preguntas enviadas',
+            sent_questions_hint:
+                'Así es la encuesta que han recibido. Aquí no se ven respuestas hasta que se puedan mostrar los resultados.',
+            sent_questions_scale: 'De {min} a {max}',
+            sent_questions_scale_labels: 'De {min} ({minLabel}) a {max} ({maxLabel})',
+            sent_questions_stars: 'De 1 a {stars} estrellas',
             results_hidden_hint: 'Desmárcalas y guarda para volver a mostrarlas.',
             results_save: 'Guardar ajustes de los resultados',
             choose_date_title: 'Fijar la fecha',

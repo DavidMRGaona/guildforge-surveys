@@ -17,6 +17,7 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyOrganizerModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
+use Modules\Surveys\Infrastructure\Services\InvitedRecipients;
 
 /**
  * @phpstan-import-type OrganizedSurvey from OrganizedSurveysQueryInterface
@@ -27,6 +28,7 @@ final readonly class EloquentOrganizedSurveysQuery implements OrganizedSurveysQu
         private SurveyRepositoryInterface $surveys,
         private SurveyManagerGate $gate,
         private TimezoneServiceInterface $timezone,
+        private InvitedRecipients $invited,
     ) {}
 
     public function forUser(string $userId): array
@@ -66,16 +68,21 @@ final readonly class EloquentOrganizedSurveysQuery implements OrganizedSurveysQu
             ->map(static fn (mixed $total): int => (int) $total)
             ->all();
 
+        $told = $this->invited->told(array_values(array_map(
+            static fn (Survey $survey): string => $survey->id()->value,
+            array_filter($surveys, static fn (Survey $survey): bool => $survey->status() === SurveyStatus::Open),
+        )));
+
         // Templates are the whole site's: only whoever manages them may keep a survey as one
         $savesTemplates = UserModel::query()->find($userId)?->can('create', SurveyTemplateModel::class) === true;
 
-        return array_map(fn (Survey $survey): array => $this->row($survey, $responses[$survey->id()->value] ?? 0, $savesTemplates), $surveys);
+        return array_map(fn (Survey $survey): array => $this->row($survey, $responses[$survey->id()->value] ?? 0, $told[$survey->id()->value] ?? null, $savesTemplates), $surveys);
     }
 
     /**
      * @return OrganizedSurvey
      */
-    private function row(Survey $survey, int $responses, bool $savesTemplates): array
+    private function row(Survey $survey, int $responses, ?int $invited, bool $savesTemplates): array
     {
         $status = $this->status($survey);
         $offered = in_array($status, ['draft', 'to_send', 'scheduled', 'rejected'], true);
@@ -92,6 +99,9 @@ final readonly class EloquentOrganizedSurveysQuery implements OrganizedSurveysQu
             'rejectionReason' => $survey->rejectionReason(),
             'responses' => $responses,
             'audienceSize' => $survey->audienceSize(),
+            'invited' => $status === 'open' ? $invited : null,
+            // Only the people it went to can answer there; anyone else is turned away
+            'respondUrl' => $status === 'open' ? route('surveys.respond', $id) : null,
             'sendUrl' => $offered ? route('surveys.manage.send', $id) : null,
             'sendOnEnd' => $survey->sendsOnEnd(),
             'sendDelayHours' => $survey->sendDelayHours(),

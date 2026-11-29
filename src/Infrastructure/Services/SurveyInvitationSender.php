@@ -85,7 +85,8 @@ final readonly class SurveyInvitationSender implements SurveyNotifierInterface
         $closesAt = $survey->closesAt() instanceof DateTimeImmutable ? $this->timezone->format($survey->closesAt()) : null;
         $siteName = $this->branding->siteName();
 
-        $recipients->whereNull($claimColumn)->chunkById(self::CHUNK, function ($chunk) use ($survey, $claimColumn, $reminder, $closesAt, $siteName, &$sent): void {
+        // Only whoever it can reach is claimed, so the organizer's count of who was told is this one
+        InvitedRecipients::reachable($recipients->whereNull($claimColumn))->chunkById(self::CHUNK, function ($chunk) use ($survey, $claimColumn, $reminder, $closesAt, $siteName, &$sent): void {
             foreach ($chunk as $recipient) {
                 /** @var SurveyRecipientModel $recipient */
                 $claimed = SurveyRecipientModel::query()->whereKey($recipient->id)->whereNull($claimColumn)->update([$claimColumn => now()]);

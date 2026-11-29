@@ -1,4 +1,4 @@
-import type { QuestionResult } from './Respond';
+import type { QuestionResult, QuestionType } from './Respond';
 
 /** How a question's results draw: ChartType on the server. */
 export type ChartType = 'bar' | 'pie' | 'stacked_bar' | 'list';
@@ -63,6 +63,26 @@ export interface OrganizerResults {
     quiz: QuizResults | null;
 }
 
+/**
+ * A question as sent, for its organizer to read while the results are hidden (QuestionsPayload
+ * on the server): built from the survey alone, it carries no answer and no count.
+ */
+export interface SentQuestion {
+    id: string;
+    title: string;
+    help: string | null;
+    type: QuestionType;
+    required: boolean;
+    /** The options to pick or order, or the dates an availability question proposes. */
+    options: string[];
+    allowOther: boolean;
+    /** A grid's rows and columns; empty for any other question. */
+    rows: string[];
+    columns: string[];
+    scale: { min: number; max: number; minLabel: string | null; maxLabel: string | null } | null;
+    stars: number | null;
+}
+
 export interface ManageResultsProps {
     survey: {
         id: string;
@@ -78,4 +98,6 @@ export interface ManageResultsProps {
     /** Only while a closed availability survey has no date: where it is fixed. */
     chooseDateUrl: string | null;
     backUrl: string;
+    /** Only while the results are hidden: the questions sent, so what was asked stays at hand. */
+    questions: SentQuestion[] | null;
 }

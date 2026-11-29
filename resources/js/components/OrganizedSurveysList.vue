@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -26,6 +26,45 @@ const closing = ref<OrganizedSurvey | null>(null);
 const closeOpen = ref(false);
 const keeping = ref<OrganizedSurvey | null>(null);
 const keepOpen = ref(false);
+
+// The address to answer, copied to remind the invited elsewhere: what the copy did is said in a
+// status region beside the button, so a screen reader hears it, and shown as text if it failed
+const COPIED_FOR_MS = 4000;
+const copied = ref<string | null>(null);
+const copyFailed = ref<string | null>(null);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function copyLink(survey: OrganizedSurvey): Promise<void> {
+    if (survey.respondUrl === null) {
+        return;
+    }
+    clearTimeout(copiedTimer);
+    copied.value = null;
+    copyFailed.value = null;
+
+    try {
+        await navigator.clipboard.writeText(survey.respondUrl);
+    } catch {
+        copyFailed.value = survey.id;
+
+        return;
+    }
+
+    copied.value = survey.id;
+    copiedTimer = setTimeout(() => {
+        copied.value = null;
+    }, COPIED_FOR_MS);
+}
+
+function copyStatus(survey: OrganizedSurvey): string {
+    if (copyFailed.value === survey.id) {
+        return t('surveys.manage.copy_link_error', { url: survey.respondUrl ?? '' });
+    }
+
+    return copied.value === survey.id ? t('surveys.manage.copy_link_done') : '';
+}
+
+onBeforeUnmount(() => clearTimeout(copiedTimer));
 
 // The organizer's own draft is thrown away; an offered survey is simply not sent
 const dismissIsDiscard = computed(() => dismissing.value?.status === 'draft');
@@ -175,6 +214,34 @@ function confirmClose(): void {
                         · {{ t('surveys.respond.closes_at', { date: date(survey.closesAt) }) }}
                     </template>
                 </p>
+                <p
+                    v-if="survey.status === 'open' && survey.invited"
+                    class="text-sm text-base-secondary"
+                    data-testid="invited"
+                >
+                    {{
+                        t(
+                            'surveys.manage.invited_notice',
+                            { count: survey.invited },
+                            survey.invited
+                        )
+                    }}
+                </p>
+                <template v-if="survey.respondUrl">
+                    <p :id="`respond-link-hint-${survey.id}`" class="text-sm text-base-secondary">
+                        {{ t('surveys.manage.copy_link_hint') }}
+                    </p>
+                    <p
+                        role="status"
+                        :class="[
+                            'text-sm break-all text-base-primary',
+                            { 'sr-only': copyFailed !== survey.id },
+                        ]"
+                        data-testid="copy-status"
+                    >
+                        {{ copyStatus(survey) }}
+                    </p>
+                </template>
             </div>
 
             <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
@@ -184,6 +251,21 @@ function confirmClose(): void {
                 <Link v-if="survey.editUrl" :href="survey.editUrl" :class="LINK_ACTION_CLASS">
                     {{ t('surveys.manage.edit') }}
                 </Link>
+                <BaseButton
+                    v-if="survey.respondUrl"
+                    variant="secondary"
+                    size="sm"
+                    class="w-full sm:w-auto"
+                    :aria-describedby="`respond-link-hint-${survey.id}`"
+                    data-testid="copy-link"
+                    @click="copyLink(survey)"
+                >
+                    {{
+                        copied === survey.id
+                            ? t('surveys.manage.copy_link_copied')
+                            : t('surveys.manage.copy_link')
+                    }}
+                </BaseButton>
                 <BaseButton
                     variant="secondary"
                     size="sm"
