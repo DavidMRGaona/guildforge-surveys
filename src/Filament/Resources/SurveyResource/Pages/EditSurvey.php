@@ -14,7 +14,7 @@ use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Services\SurveyDefinitionValidator;
 use Modules\Surveys\Domain\ValueObjects\Definition\DefinitionViolation;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
-use Modules\Surveys\Filament\Actions\SurveyActions;
+use Modules\Surveys\Filament\Actions\SurveyHeaderActions;
 use Modules\Surveys\Filament\Concerns\HandlesDefinitionErrors;
 use Modules\Surveys\Filament\Resources\SurveyResource;
 use Modules\Surveys\Filament\Support\DefinitionFormState;
@@ -30,16 +30,7 @@ final class EditSurvey extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            SurveyActions::approve()->after(fn () => $this->refreshFormData(['status'])),
-            SurveyActions::reject()->after(fn () => $this->refreshFormData(['status'])),
-            SurveyActions::preview(),
-            SurveyActions::results(),
-            SurveyActions::renewPublicLink(),
-            SurveyActions::open()->after(fn () => $this->refreshFormData(['status'])),
-            SurveyActions::close()->after(fn () => $this->refreshFormData(['status'])),
-            SurveyActions::duplicate(),
-            SurveyActions::saveAsTemplate(),
-            SurveyActions::delete(),
+            ...SurveyHeaderActions::forEditPage(fn () => $this->refreshFormData(['status'])),
             ...array_filter([$this->knowledgeGuideAction('surveys.panel.open-share-close')]),
         ];
     }
