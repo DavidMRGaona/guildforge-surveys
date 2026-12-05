@@ -5,7 +5,7 @@ summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enl
 category: content
 audience: panel
 order: 66
-keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
@@ -58,7 +58,7 @@ La encuesta se cierra sola en su fecha de **Cierre**. Para cerrarla antes, pulsa
 ## Encontrar, repetir y borrar
 
 - La lista se agrupa en **Abiertas**, **Pendientes de revisión**, **Borradores**, **Cerradas** y **Todas**. La columna **De** dice de qué mesa, torneo o evento es cada una, o **General**. En una pantalla estrecha ves solo el **Título** y el **Estado**: el resto de columnas aparecen según el ancho. Las acciones de cada encuesta están en su menú **⋯**, entre ellas las tres siguientes.
-- **Duplicar** crea un borrador con las mismas preguntas y ajustes, sin respuestas, sin audiencia fijada y con un enlace público nuevo. Una encuesta de una actividad se copia para la misma actividad.
+- **Duplicar** crea un borrador con las mismas preguntas y ajustes, sin respuestas, sin audiencia fijada y con un enlace público nuevo. Una encuesta de una actividad se copia para la misma actividad o, si eliges otra en **Para** (se busca por su título), para otra del mismo tipo: así, la quedada de este mes puede partir de la del mes pasado. Copiada a otra actividad conserva el título y la plantilla, de modo que **Tendencias** la compara con la original.
 - **Guardar como plantilla** crea una plantilla con sus preguntas: escribe el nombre y pulsa **Crear plantilla**.
 - **Borrar** elimina la encuesta, todas sus respuestas y sus archivos: marca la casilla para confirmarlo.
 
