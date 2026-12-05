@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Tests\Feature\Filament;
 
+use App\Application\Linking\Services\LinkableRecordSourceRegistryInterface;
 use App\Application\Surveys\Enums\SurveySubjectStatus;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\PermissionModel;
@@ -28,6 +29,7 @@ use Modules\Surveys\Filament\Resources\SurveyResource\Pages\ViewSurvey;
 use Modules\Surveys\Filament\Resources\SurveyTemplateResource;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
+use Modules\Surveys\Tests\Support\ExampleThingLinkableSource;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
 use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
 use Tests\Support\Modules\InteractsWithModulePanel;
@@ -53,7 +55,9 @@ final class SurveyDuplicateActionsTest extends ModuleTestCase
 
         $this->useUtcStorage();
         ExampleThingSource::reset();
+        ExampleThingLinkableSource::reset();
         $this->app->make(SurveySubjectSourceRegistryInterface::class)->register(ExampleThingSource::class);
+        $this->app->make(LinkableRecordSourceRegistryInterface::class)->register(ExampleThingLinkableSource::class, 'surveys');
         $this->registerOnAdminPanel([SurveyResource::class, SurveyTemplateResource::class]);
         $this->surveys = $this->app->make(SurveyRepositoryInterface::class);
         $this->actingAsPanelAdmin();
@@ -62,6 +66,7 @@ final class SurveyDuplicateActionsTest extends ModuleTestCase
     protected function tearDown(): void
     {
         ExampleThingSource::reset();
+        ExampleThingLinkableSource::reset();
 
         parent::tearDown();
     }
@@ -101,6 +106,89 @@ final class SurveyDuplicateActionsTest extends ModuleTestCase
             ->assertNotified(__('surveys::filament.actions.duplicate_failed'));
 
         $this->assertSame(1, SurveyModel::query()->count());
+    }
+
+    public function test_a_subject_survey_is_copied_to_its_subject_unless_another_is_chosen(): void
+    {
+        $survey = $this->survey(subject: true);
+
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->mountAction('duplicate')
+            ->assertActionDataSet(['subject' => 'thing-1'])
+            ->setActionData(['subject' => 'thing-3'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified(__('surveys::filament.actions.duplicate_done'));
+
+        $copy = $this->copyOf($survey);
+        $this->assertSame('thing-3', $copy->subject()?->subjectId);
+        // Another subject tells the copies apart: the title stays
+        $this->assertSame('Satisfacción del trimestre', $copy->title());
+    }
+
+    public function test_a_subject_survey_copied_to_its_own_subject_is_the_usual_copy(): void
+    {
+        $survey = $this->survey(subject: true);
+
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->callAction('duplicate')
+            ->assertHasNoActionErrors();
+
+        $copy = $this->copyOf($survey);
+        $this->assertSame('thing-1', $copy->subject()?->subjectId);
+        $this->assertSame('Copia de Satisfacción del trimestre', $copy->title());
+    }
+
+    public function test_a_subject_that_was_not_offered_is_refused(): void
+    {
+        $survey = $this->survey(subject: true);
+        // Known to the surveys source, but no linkable record the person may see
+        ExampleThingLinkableSource::$records = array_values(array_filter(
+            ExampleThingLinkableSource::$records,
+            static fn ($record): bool => $record->id !== 'thing-3',
+        ));
+
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->callAction('duplicate', data: ['subject' => 'thing-3'])
+            ->assertHasActionErrors(['subject']);
+
+        $this->assertSame(1, SurveyModel::query()->count());
+    }
+
+    public function test_a_cancelled_subject_is_refused(): void
+    {
+        $survey = $this->survey(subject: true);
+        ExampleThingSource::$otherStatus = SurveySubjectStatus::Cancelled;
+
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->callAction('duplicate', data: ['subject' => 'thing-3'])
+            ->assertHasActionErrors(['subject']);
+
+        $this->assertSame(1, SurveyModel::query()->count());
+    }
+
+    public function test_without_linkable_records_of_its_type_it_is_copied_to_its_own_subject(): void
+    {
+        $survey = $this->survey(subject: true);
+        $this->app->make(LinkableRecordSourceRegistryInterface::class)->clear();
+
+        // No «Para» field to fill: nothing to search among
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->callAction('duplicate')
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('thing-1', $this->copyOf($survey)->subject()?->subjectId);
+    }
+
+    public function test_a_general_survey_stays_general(): void
+    {
+        $survey = $this->survey();
+
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->callAction('duplicate')
+            ->assertHasNoActionErrors();
+
+        $this->assertNull($this->copyOf($survey)->subject());
     }
 
     public function test_saving_as_a_template_asks_its_name(): void

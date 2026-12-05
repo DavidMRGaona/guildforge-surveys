@@ -11,6 +11,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Notification;
+use InvalidArgumentException;
 use Modules\Surveys\Application\Enums\SendOutcome;
 use Modules\Surveys\Application\Exceptions\SubjectCancelledException;
 use Modules\Surveys\Application\Services\OrganizerSurveyService;
@@ -122,6 +123,63 @@ final class SurveyDuplicationServiceTest extends ModuleTestCase
         $this->assertSame($original->templateId()->value, $stored->templateId()?->value);
         $this->assertSame(7, $stored->durationDays());
         $this->assertTrue(SurveyOrganizerModel::query()->where('survey_id', $copy->id()->value)->where('user_id', $this->organizer->id)->exists());
+    }
+
+    public function test_the_panel_copies_a_subject_survey_to_another_subject_of_its_type(): void
+    {
+        config()->set('modules.settings.surveys.review_required', true);
+        $original = $this->ofSubject();
+
+        $copy = $this->service->duplicate($original->id(), $this->organizer->id, 'thing-3');
+
+        $stored = $this->surveys->findOrFail($copy->id());
+        $this->assertSame(ExampleThingSource::TYPE, $stored->subject()?->sourceType);
+        $this->assertSame('thing-3', $stored->subject()->subjectId);
+        $this->assertSame('Otra partida de ejemplo', $stored->subject()->title);
+        // Another subject tells the copies apart: the title stays, and so do template and keys
+        $this->assertSame('Valoración de ejemplo', $stored->title());
+        $this->assertNotNull($original->templateId());
+        $this->assertSame($original->templateId()->value, $stored->templateId()?->value);
+        $this->assertNull($stored->subjectEndKey());
+        // Made in the panel: nothing to review
+        $this->assertFalse($stored->hasUnreviewedChanges());
+    }
+
+    public function test_naming_its_own_subject_is_the_usual_copy(): void
+    {
+        $original = $this->ofSubject();
+
+        $copy = $this->service->duplicate($original->id(), $this->organizer->id, 'thing-1');
+
+        $this->assertSame('Copia de Valoración de ejemplo', $this->surveys->findOrFail($copy->id())->title());
+    }
+
+    public function test_the_panel_does_not_copy_to_a_cancelled_subject(): void
+    {
+        $original = $this->ofSubject();
+        ExampleThingSource::$otherStatus = SurveySubjectStatus::Cancelled;
+
+        $this->expectException(SubjectCancelledException::class);
+
+        $this->service->duplicate($original->id(), $this->organizer->id, 'thing-3');
+    }
+
+    public function test_the_panel_does_not_copy_to_an_unknown_subject(): void
+    {
+        $original = $this->ofSubject();
+
+        $this->expectException(SubjectNotFoundException::class);
+
+        $this->service->duplicate($original->id(), $this->organizer->id, 'thing-9');
+    }
+
+    public function test_a_general_survey_is_not_copied_to_a_subject(): void
+    {
+        $original = $this->general();
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->service->duplicate($original->id(), $this->organizer->id, 'thing-3');
     }
 
     public function test_no_copy_for_a_cancelled_subject(): void
