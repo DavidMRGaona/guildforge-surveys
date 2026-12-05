@@ -27,6 +27,7 @@ use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
 use Modules\Surveys\Domain\Enums\SurveyKind;
 use Modules\Surveys\Domain\Enums\SurveyStatus;
+use Modules\Surveys\Domain\Repositories\PendingSubjectEndRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SubjectEndChoiceRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
@@ -45,7 +46,7 @@ use Symfony\Component\Routing\Exception\RouteNotFoundException;
  * subject is cancelled; a prepared survey that is replaced is dropped when untouched and kept as
  * a draft of the subject when edited, so nothing is lost.
  *
- * After the end nothing waits for it any more, so a choice takes effect at once: a template
+ * After the end (once its notice was handled) nothing waits for it any more, so a choice takes effect at once: a template
  * prepares the end survey now, a draft becomes it, none leaves the subject without one. The new
  * one goes out as the replaced one would have (at its scheduled time, or offered), and a survey
  * of its own is not offered (it would be a template prepared now as well).
@@ -78,6 +79,7 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
         private OrganizerSurveyService $organizerSurveys,
         private SurveySettingsInterface $settings,
         private AuthorizationServiceInterface $authorization,
+        private PendingSubjectEndRepositoryInterface $pendingEnds,
     ) {}
 
     public function forForm(string $sourceType, ?string $subjectId, string $userId, SurveySurface $surface): ?EndSurveyChoiceDTO
@@ -146,12 +148,19 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
             }
 
             $names = $this->templates->formNames();
-            if ($selection->value !== self::OWN && $selection->value === $this->selected($sourceType, $subject, $endSurvey, $stored, $names)) {
+            $ended = $subject instanceof SurveySubjectDTO && $this->hasEnded($subject, $endSurvey);
+            // Ended by its module, its end notice still queued: a choice takes effect at once as
+            // after the end (the web prepares the survey to edit), but waits for that notice
+            // (surveys#160). The template in force is prepared too, as nothing is yet.
+            $endPending = $subject instanceof SurveySubjectDTO && ! $ended && $subject->status === SurveySubjectStatus::Ended && $selection->value !== self::OWN;
+            $preparesInForce = $endPending && ! $endSurvey instanceof Survey && ($selection->value === self::TYPE_DEFAULT || str_starts_with($selection->value, 'template:'));
+
+            if ($selection->value !== self::OWN && ! $preparesInForce && $selection->value === $this->selected($sourceType, $subject, $endSurvey, $stored, $names)) {
                 return EndSurveyChoiceOutcome::Unchanged;
             }
 
-            if ($subject instanceof SurveySubjectDTO && $this->hasEnded($subject, $endSurvey)) {
-                return $this->applyAfterEnd($subject, $selection->value, $endSurvey, $names, $userId);
+            if ($subject instanceof SurveySubjectDTO && ($ended || $endPending)) {
+                return $this->applyAfterEnd($subject, $selection->value, $endSurvey, $names, $userId, $endPending);
             }
 
             return $this->apply($sourceType, $subjectId, $subject, $selection, $endSurvey, $names, $userId);
@@ -227,15 +236,17 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
     /**
      * A choice once the subject ended, taking effect at once. The end survey that replaces another
      * keeps its end and its scheduled sending; without one it is offered to the organizers, who
-     * are choosing it right now.
+     * are choosing it right now. While its end notice is pending, the new one waits for it and
+     * goes out as its type says.
      *
      * @param  array<string, string>  $names
      */
-    private function applyAfterEnd(SurveySubjectDTO $subject, string $value, ?Survey $endSurvey, array $names, string $userId): EndSurveyChoiceOutcome
+    private function applyAfterEnd(SurveySubjectDTO $subject, string $value, ?Survey $endSurvey, array $names, string $userId, bool $endPending = false): EndSurveyChoiceOutcome
     {
         $sourceType = $subject->sourceType;
         $subjectId = $subject->subjectId;
-        $endedAt = $endSurvey?->subjectEndedAt() ?? now()->toDateTimeImmutable();
+        // Pending: no end told yet, so a survey prepared now waits for it
+        $endedAt = $endPending ? null : $endSurvey?->subjectEndedAt() ?? now()->toDateTimeImmutable();
         $sendAt = $endSurvey?->scheduledSendAt();
 
         if ($value === self::NONE) {
@@ -267,7 +278,13 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
             $this->choices->forget($sourceType, $subjectId);
 
             $draft->becomeEndSurvey($this->endKey($sourceType, $subjectId));
-            $draft->markSubjectEnded($endedAt);
+            if ($endedAt instanceof DateTimeImmutable) {
+                $draft->markSubjectEnded($endedAt);
+            } else {
+                $type = $this->settings->forSubjectType($sourceType);
+                $draft->chooseEndSending($type->autoSend, $type->sendDelayHours);
+            }
+
             $this->followSending($draft, $sendAt);
             $this->surveys->save($draft);
 
@@ -440,11 +457,18 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
     }
 
     /**
-     * Whether the subject ended, as its module says now or as its end survey was told.
+     * Whether the subject ended, as its end survey was told or as its module says now. Until its
+     * end notice is handled it has not ended here: what is chosen meanwhile waits for that notice
+     * like a choice made before the end (surveys#160).
      */
     private function hasEnded(?SurveySubjectDTO $subject, ?Survey $endSurvey): bool
     {
-        return $subject?->status === SurveySubjectStatus::Ended || $endSurvey?->subjectEndedAt() instanceof DateTimeImmutable;
+        if ($endSurvey?->subjectEndedAt() instanceof DateTimeImmutable) {
+            return true;
+        }
+
+        return $subject?->status === SurveySubjectStatus::Ended
+            && ! $this->pendingEnds->isPending($subject->sourceType, $subject->subjectId, now()->toDateTimeImmutable());
     }
 
     /**
