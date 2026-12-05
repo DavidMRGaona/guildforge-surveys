@@ -31,6 +31,8 @@ export interface EditSurveyProps {
     submitUrl: string;
     submitMethod: 'post' | 'put';
     backUrl: string;
+    /** The saved survey as whoever answers will see it; null until a new one is first saved. */
+    previewUrl: string | null;
 }
 
 /** How much of the content the editor lets change. */

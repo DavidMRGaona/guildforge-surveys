@@ -468,4 +468,58 @@ describe('Respond', () => {
 
         expect(wrapper.get('a[href="/"]').text()).toBe('Volver al inicio');
     });
+    describe('preview', () => {
+        const previewProps: Partial<RespondProps> = {
+            preview: true,
+            draftScope: undefined,
+            submitUrl: '/encuestas/survey-1/vista-previa',
+        };
+
+        it('says the answers are never kept and shows the saved survey', () => {
+            const wrapper = mountPage(previewProps);
+
+            expect(wrapper.get('[data-testid="preview-band"]').text()).toContain(
+                'Vista previa: tus respuestas no se guardan'
+            );
+            expect(wrapper.findAll('fieldset')).toHaveLength(11);
+        });
+
+        it('keeps no draft and leaves the drafts of whoever answers alone', async () => {
+            const answering = mountPage();
+            await answering.find('input[type="text"]').setValue('Ana');
+            answering.unmount();
+            const kept = { ...sessionStorage };
+
+            const wrapper = mountPage(previewProps);
+            await wrapper.find('input[type="text"]').setValue('Prueba');
+
+            expect({ ...sessionStorage }).toEqual(kept);
+            expect((wrapper.find('input[type="text"]').element as HTMLInputElement).value).toBe(
+                'Prueba'
+            );
+        });
+
+        it('sends the answers to be checked', async () => {
+            const wrapper = mountPage(previewProps);
+
+            await wrapper.find('form').trigger('submit');
+
+            expect(router.post).toHaveBeenCalledWith(
+                '/encuestas/survey-1/vista-previa',
+                { answers: {} },
+                expect.objectContaining({ preserveScroll: true })
+            );
+        });
+
+        it('after sending says nothing was kept and offers to start again', () => {
+            const wrapper = mountPage({ ...previewProps, result: 'submitted' });
+
+            expect(wrapper.text()).toContain('Vista previa terminada');
+            expect(wrapper.text()).not.toContain('¡Gracias por responder!');
+            expect(wrapper.get('a[href="/encuestas/survey-1/vista-previa"]').text()).toBe(
+                'Volver a empezar'
+            );
+            expect(wrapper.find('a[href="/"]').exists()).toBe(false);
+        });
+    });
 });

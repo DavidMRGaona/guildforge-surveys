@@ -5,7 +5,7 @@ summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enl
 category: content
 audience: panel
 order: 66
-keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [vista previa, probar encuesta, abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
@@ -43,6 +43,10 @@ Con **Enlace público** activado, se puede responder sin cuenta desde un enlace 
 - **Abierto**: cualquiera con el enlace responde, sin dar nada y tantas veces como quiera. Cómodo, pero no impide votar varias veces.
 
 Mientras la encuesta admite respuestas, su ficha muestra el **Enlace para compartir** con **Copiar enlace**. Si el enlace ha llegado donde no debía, pulsa **Cambiar el enlace**, marca la casilla y confirma: el anterior deja de funcionar al momento, y las respuestas y los enlaces personales ya enviados se conservan.
+
+## Vista previa
+
+Antes de abrirla, pulsa **Vista previa** en la cabecera de su ficha. Se abre en otra pestaña tal como la verá quien responde, con lo último guardado: puedes recorrer sus secciones y saltos y pulsar **Enviar** para comprobar las respuestas (en un cuestionario ves también la nota). No se guarda nada, no cuenta como respuesta, no cambia su estado ni avisa a nadie. Funciona en cualquier estado, también abierta o cerrada.
 
 ## Abrir
 

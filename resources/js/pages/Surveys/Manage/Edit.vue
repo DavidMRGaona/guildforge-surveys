@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Eye } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -12,7 +13,12 @@ import {
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DefinitionEditor from '../../../components/editor/DefinitionEditor.vue';
 import PageHeader from '../../../components/PageHeader.vue';
-import { CARD_CLASS, FIELD_CLASS, NOTICE_CLASS } from '../../../components/styles';
+import {
+    CARD_CLASS,
+    FIELD_CLASS,
+    NOTICE_CLASS,
+    SECONDARY_ACTION_CLASS,
+} from '../../../components/styles';
 import type { EditorLocks, EditSurveyProps } from '../../../types/Editor';
 import type { SurveyDefinition } from '../../../types/Respond';
 import { cloneDefinition, definitionToSave } from '../../../utils/definition';
@@ -36,6 +42,27 @@ const closingSummary = ref(props.survey.closingSummary);
 const sendOnEnd = ref(props.endSending?.sendOnEnd ?? false);
 const sendDelayHours = ref<number | null>(props.endSending?.sendDelayHours ?? 0);
 const definition = ref<SurveyDefinition>(cloneDefinition(props.definition));
+
+// The preview shows what is saved: it says so while the form holds changes not saved yet
+function formSnapshot(): string {
+    return JSON.stringify([
+        title.value,
+        description.value,
+        anonymous.value,
+        durationDays.value,
+        closesDay.value,
+        closesTime.value,
+        reminderHoursBefore.value,
+        liveResults.value,
+        visibleToRespondents.value,
+        closingSummary.value,
+        sendOnEnd.value,
+        sendDelayHours.value,
+        definition.value,
+    ]);
+}
+const savedSnapshot = formSnapshot();
+const hasUnsavedChanges = computed(() => formSnapshot() !== savedSnapshot);
 
 const errors = ref<Record<string, string>>({});
 const saving = ref<'save' | 'send' | null>(null);
@@ -370,10 +397,33 @@ function submit(send: boolean): void {
                 <DefinitionEditor v-model="definition" :locks="locks" :errors="errors" />
             </section>
 
+            <p
+                v-if="props.previewUrl && hasUnsavedChanges"
+                id="preview-unsaved"
+                data-testid="preview-unsaved"
+                class="text-sm text-base-secondary sm:text-right"
+            >
+                {{ t('surveys.editor.preview_unsaved') }}
+            </p>
             <div
                 class="flex gap-2 sm:justify-end sm:gap-3 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:border-t max-sm:border-(--color-border) max-sm:bg-surface max-sm:px-4 max-sm:py-3"
                 data-testid="editor-actions"
             >
+                <a
+                    v-if="props.previewUrl"
+                    :href="props.previewUrl"
+                    target="_blank"
+                    rel="noopener"
+                    :class="[
+                        SECONDARY_ACTION_CLASS,
+                        'max-sm:w-11 max-sm:shrink-0 max-sm:px-0 gap-2',
+                    ]"
+                    :aria-describedby="hasUnsavedChanges ? 'preview-unsaved' : undefined"
+                >
+                    <Eye class="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span class="max-sm:sr-only">{{ t('surveys.editor.preview') }}</span>
+                    <span class="sr-only">{{ t('surveys.editor.preview_new_tab') }}</span>
+                </a>
                 <BaseButton
                     type="submit"
                     :variant="props.survey.sendable ? 'secondary' : 'primary'"

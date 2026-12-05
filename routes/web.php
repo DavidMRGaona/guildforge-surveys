@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\KeepOutOfSearchEngines;
 use Illuminate\Support\Facades\Route;
 use Modules\Surveys\Http\Controllers\AnswerFileController;
 use Modules\Surveys\Http\Controllers\OrganizerSurveyController;
@@ -10,6 +11,7 @@ use Modules\Surveys\Http\Controllers\OrganizerSurveyEditorController;
 use Modules\Surveys\Http\Controllers\OrganizerSurveyResultsController;
 use Modules\Surveys\Http\Controllers\OrganizerTrendsController;
 use Modules\Surveys\Http\Controllers\RespondController;
+use Modules\Surveys\Http\Controllers\SurveyPreviewController;
 
 /*
 |--------------------------------------------------------------------------
@@ -73,6 +75,11 @@ Route::prefix('encuestas')
             ->whereUuid('survey')->middleware('throttle:10,1')->name('manage.duplicate');
         Route::post('{survey}/guardar-como-plantilla', [OrganizerSurveyCopyController::class, 'saveTemplate'])
             ->whereUuid('survey')->middleware('throttle:10,1')->name('manage.save-template');
+        // The survey as whoever answers will see it: also for the panel, never indexed
+        Route::get('{survey}/vista-previa', [SurveyPreviewController::class, 'show'])
+            ->whereUuid('survey')->middleware(KeepOutOfSearchEngines::class)->name('preview');
+        Route::post('{survey}/vista-previa', [SurveyPreviewController::class, 'check'])
+            ->whereUuid('survey')->middleware([KeepOutOfSearchEngines::class, 'throttle:surveys-responses'])->name('preview.check');
         Route::get('{survey}/editar', [OrganizerSurveyEditorController::class, 'edit'])->whereUuid('survey')->name('manage.edit');
         Route::put('{survey}/editar', [OrganizerSurveyEditorController::class, 'update'])->whereUuid('survey')->name('manage.update');
         Route::get('{survey}/resultados', [OrganizerSurveyResultsController::class, 'show'])->whereUuid('survey')->name('manage.results');

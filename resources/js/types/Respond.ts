@@ -132,6 +132,8 @@ export interface RespondSubject {
 }
 
 export interface RespondProps {
+    /** The survey as whoever answers will see it: nothing sent is kept. */
+    preview?: boolean;
     state: RespondState;
     result: 'submitted' | 'link_sent' | null;
     survey?: RespondSurvey;

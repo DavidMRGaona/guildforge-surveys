@@ -5,7 +5,7 @@ summary: Qué tipos de pregunta puedes usar en las encuestas de lo que organizas
 category: community
 audience: site
 order: 44
-keywords: [tipos de pregunta, preguntas, editor, escala, estrellas, casillas, opción única, desplegable, cuadrícula, ordenar, archivo, secciones, saltos, lógica, condicional, cuestionario, nota, respuesta correcta, puntos, otra]
+keywords: [vista previa, probar encuesta, tipos de pregunta, preguntas, editor, escala, estrellas, casillas, opción única, desplegable, cuadrícula, ordenar, archivo, secciones, saltos, lógica, condicional, cuestionario, nota, respuesta correcta, puntos, otra]
 related: [surveys.organizer-polls, surveys.organizer-end-survey, surveys.organizer-results]
 conditions:
   capabilities: [surveys.organizes_surveys]
@@ -62,6 +62,12 @@ Reglas: solo se salta hacia delante, solo una pregunta por sección decide el sa
 3. Si quieres que cada persona vea qué acertó al enviar, activa **Mostrar qué acertó al enviar**.
 
 Una pregunta solo da puntos si se eligen exactamente sus opciones correctas, y las preguntas puntuadas no admiten «Otra».
+
+## Ver la vista previa
+
+Pulsa **Vista previa**, junto a **Guardar**, para abrir en otra pestaña la encuesta tal como la verá quien responde: secciones, saltos según la respuesta y preguntas obligatorias. Puedes recorrerla entera y pulsar **Enviar** para comprobar que las respuestas cumplen sus reglas (en un cuestionario ves también la nota). No se guarda nada, no cuenta como respuesta ni avisa a nadie.
+
+La vista previa muestra lo último guardado: si has cambiado algo, guárdalo antes y vuelve a abrirla o recarga su pestaña. Una encuesta nueva la tiene en cuanto la guardas por primera vez.
 
 ## Cuando ya hay respuestas
 

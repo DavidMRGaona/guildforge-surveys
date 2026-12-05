@@ -107,6 +107,9 @@ export default {
             remove: 'Quitar',
             save: 'Guardar',
             save_and_send: 'Guardar y enviar',
+            preview: 'Vista previa',
+            preview_new_tab: '(se abre en otra pestaña)',
+            preview_unsaved: 'La vista previa muestra lo último guardado.',
             types: {
                 short_text: 'Respuesta corta',
                 paragraph: 'Párrafo',
@@ -356,6 +359,15 @@ export default {
                     'No puedes responder esta encuesta. Si te han enviado un enlace, comprueba que lo has abierto entero y que no ha caducado.',
             },
             back_home: 'Volver al inicio',
+            preview: {
+                band: 'Vista previa: tus respuestas no se guardan.',
+                band_detail:
+                    'Muestra lo último guardado. Al enviar se comprueban como una respuesta de verdad, pero no cuentan ni avisan a nadie.',
+                done_title: 'Vista previa terminada',
+                done_description:
+                    'Las respuestas cumplen las reglas de la encuesta. No se ha guardado nada.',
+                restart: 'Volver a empezar',
+            },
         },
         trends: {
             title: 'Tendencias de tus encuestas',

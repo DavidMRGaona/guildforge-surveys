@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarClock, CircleCheck, ShieldCheck, UserRound } from '@lucide/vue';
+import { CalendarClock, CircleCheck, Eye, ShieldCheck, UserRound } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -103,9 +103,10 @@ const subjectStartsAt = computed(() =>
 );
 
 // The draft lives in this browser tab only, under a name for whoever answers (see
-// utils/draft.ts); drafts of this survey kept for anyone else are dropped on arrival
+// utils/draft.ts); drafts of this survey kept for anyone else are dropped on arrival. A
+// preview keeps none and leaves alone those of whoever answers in this tab
 const draftKey = computed(() =>
-    props.survey && props.draftScope && showForm.value
+    !props.preview && props.survey && props.draftScope && showForm.value
         ? draftKeyFor(props.survey.id, props.draftScope)
         : null
 );
@@ -118,7 +119,7 @@ function tabStorage(): Storage | null {
     }
 }
 
-if (props.survey) {
+if (props.survey && !props.preview) {
     pruneDrafts(tabStorage(), props.survey.id, draftKey.value);
 }
 
@@ -286,6 +287,20 @@ const secondaryLinkClass =
 </script>
 
 <template>
+    <div
+        v-if="preview"
+        role="status"
+        data-testid="preview-band"
+        class="sticky top-0 z-40 border-b-2 border-warning bg-warning-light px-4 py-2.5 text-base-primary"
+    >
+        <p class="mx-auto flex max-w-2xl items-start gap-2 text-sm">
+            <Eye class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+                <strong class="font-semibold">{{ t('surveys.respond.preview.band') }}</strong>
+                {{ t('surveys.respond.preview.band_detail') }}
+            </span>
+        </p>
+    </div>
     <div class="mx-auto max-w-2xl px-4 py-10 sm:py-12">
         <header v-if="survey" class="mb-8">
             <p
@@ -368,18 +383,22 @@ const secondaryLinkClass =
             </span>
             <h2 class="mt-4 text-2xl font-bold text-base-primary">
                 {{
-                    survey?.kind === 'poll'
-                        ? t('surveys.respond.thanks_poll_title')
-                        : survey?.kind === 'availability'
-                          ? t('surveys.respond.thanks_availability_title')
-                          : t('surveys.respond.thanks_title')
+                    preview
+                        ? t('surveys.respond.preview.done_title')
+                        : survey?.kind === 'poll'
+                          ? t('surveys.respond.thanks_poll_title')
+                          : survey?.kind === 'availability'
+                            ? t('surveys.respond.thanks_availability_title')
+                            : t('surveys.respond.thanks_title')
                 }}
             </h2>
             <p class="mt-2 text-base-secondary">
                 {{
-                    survey?.anonymous
-                        ? t('surveys.respond.thanks_anonymous')
-                        : t('surveys.respond.thanks_description')
+                    preview
+                        ? t('surveys.respond.preview.done_description')
+                        : survey?.anonymous
+                          ? t('surveys.respond.thanks_anonymous')
+                          : t('surveys.respond.thanks_description')
                 }}
             </p>
         </section>
@@ -453,7 +472,15 @@ const secondaryLinkClass =
         <ResultsSummary v-if="results && !showForm" :results="results" class="mt-8" />
 
         <nav
-            v-if="submitted || stateMessage"
+            v-if="preview && submitted && submitUrl"
+            class="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center"
+        >
+            <a :href="submitUrl" :class="primaryLinkClass">{{
+                t('surveys.respond.preview.restart')
+            }}</a>
+        </nav>
+        <nav
+            v-else-if="submitted || stateMessage"
             class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center"
         >
             <Link v-if="subject?.url" :href="subject.url" :class="primaryLinkClass">{{

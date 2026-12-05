@@ -214,6 +214,8 @@ return [
         'open_description' => 'La encuesta empieza a aceptar respuestas y su audiencia queda fijada.',
         'open_done' => 'Encuesta abierta',
         'open_failed' => 'No se puede abrir: su fecha de cierre ya ha pasado o ya no es un borrador.',
+        'preview' => 'Vista previa',
+        'preview_help' => 'Abre la encuesta como la verá quien responde, con lo último guardado. Nada de lo que respondas se guarda.',
         'close' => 'Cerrar',
         'close_description' => 'La encuesta deja de aceptar respuestas. No se puede volver a abrir.',
         'close_done' => 'Encuesta cerrada',
