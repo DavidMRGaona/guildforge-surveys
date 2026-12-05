@@ -15,6 +15,7 @@ use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
 use Modules\Surveys\Application\Factories\SubjectSnapshotFactory;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
+use Modules\Surveys\Domain\Repositories\PendingSubjectEndRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 
 /**
@@ -23,6 +24,10 @@ use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
  * from the template of its kind, sent by itself (at once or after its delay, counted from the
  * end) or offered to its organizers. Kinds without a template get nothing, and a subject that
  * ends twice gets one survey, sent once.
+ *
+ * Until it is handled here the end is pending (RememberPendingSubjectEnd): what organizers
+ * prepare or choose meanwhile waits for it like a survey prepared ahead, and handling it ends
+ * the wait (surveys#160).
  */
 final readonly class SubjectEndedService
 {
@@ -34,6 +39,7 @@ final readonly class SubjectEndedService
         private SurveyLifecycleService $lifecycle,
         private OrganizerNotifierInterface $organizers,
         private OrganizerSurveyService $organizerSurveys,
+        private PendingSubjectEndRepositoryInterface $pendingEnds,
     ) {}
 
     public function handle(string $sourceType, string $subjectId, DateTimeImmutable $endedAt, ?DateTimeImmutable $now = null): void
@@ -42,8 +48,25 @@ final readonly class SubjectEndedService
         $source = $this->sources->source($sourceType);
         $subject = $source instanceof SurveySubjectSourceInterface ? $source->find($subjectId) : null;
         if (! $subject instanceof SurveySubjectDTO) {
+            $this->pendingEnds->forget($sourceType, $subjectId);
+
             return;
         }
+
+        $this->handleEnd($sourceType, $subjectId, $subject, $endedAt, $now);
+
+        // Only once handled: a notice that fails is retried, and its subject keeps waiting.
+        // Preparing reads the mark locked, so this waits for one being prepared right now, which
+        // was not there when the end looked: it waits for this end too
+        $this->pendingEnds->forget($sourceType, $subjectId);
+        $endKey = "{$sourceType}:{$subjectId}";
+        if ($this->surveys->existsForSubjectEnd($endKey)) {
+            $this->endPrepared($endKey, $subject, $endedAt, $now);
+        }
+    }
+
+    private function handleEnd(string $sourceType, string $subjectId, SurveySubjectDTO $subject, DateTimeImmutable $endedAt, DateTimeImmutable $now): void
+    {
 
         $endKey = "{$sourceType}:{$subjectId}";
         if ($this->surveys->existsForSubjectEnd($endKey)) {
@@ -69,7 +92,10 @@ final readonly class SubjectEndedService
                 subjectEndedAt: $endedAt,
             );
         } catch (UniqueConstraintViolationException) {
-            // The same end, handled at the same time by another worker
+            // Prepared meanwhile by its organizers, which waits for this end, or the same end
+            // handled at the same time by another worker, which is left as it is
+            $this->endPrepared($endKey, $subject, $endedAt, $now);
+
             return;
         }
 

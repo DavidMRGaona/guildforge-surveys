@@ -15,6 +15,7 @@ use Modules\Surveys\Application\Services\OrganizerSurveyService;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
 use Modules\Surveys\Domain\Enums\SurveyKind;
+use Modules\Surveys\Domain\Repositories\PendingSubjectEndRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
@@ -155,6 +156,24 @@ final class OrganizerPrepareTest extends ModuleTestCase
         $this->assertInstanceOf(Survey::class, $survey);
         $this->assertSame($other->id()->value, $survey->templateId()?->value);
         $this->assertFalse($survey->isAwaitingSubjectEnd());
+        $response->assertRedirect(route('surveys.manage.edit', $survey->id()->value))
+            ->assertSessionHas('success', __('surveys::messages.manage.prepared'));
+    }
+
+    public function test_before_the_end_notice_preparing_from_the_default_template_opens_it_waiting_for_that_notice(): void
+    {
+        // Ended by its module, its end notice still queued (surveys#160)
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $this->app->make(PendingSubjectEndRepositoryInterface::class)->remember(ExampleThingSource::TYPE, 'thing-1', now()->toDateTimeImmutable());
+
+        $response = $this->actingAs($this->organizer)
+            ->post(route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']), ['template' => 'type-default']);
+
+        $survey = $this->surveys->findBySubjectEnd(ExampleThingSource::TYPE.':thing-1');
+        $this->assertInstanceOf(Survey::class, $survey);
+        $this->assertTrue($survey->isAwaitingSubjectEnd());
+        $this->assertTrue($survey->sendsOnEnd());
+        $this->assertSame(12, $survey->sendDelayHours());
         $response->assertRedirect(route('surveys.manage.edit', $survey->id()->value))
             ->assertSessionHas('success', __('surveys::messages.manage.prepared'));
     }

@@ -32,6 +32,7 @@ use Modules\Surveys\Domain\Enums\SurveyStatus;
 use Modules\Surveys\Domain\Exceptions\InvalidSurveyDefinitionException;
 use Modules\Surveys\Domain\Exceptions\InvalidSurveyStateException;
 use Modules\Surveys\Domain\Exceptions\SubjectNotFoundException;
+use Modules\Surveys\Domain\Repositories\PendingSubjectEndRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Services\SurveyDefinitionValidator;
 use Modules\Surveys\Domain\ValueObjects\Definition\Option;
@@ -59,13 +60,14 @@ final readonly class OrganizerSurveyService
         private SurveySubjectSourceRegistryInterface $sources,
         private SurveySettingsInterface $settings,
         private EndSurveyTemplateResolver $endTemplates,
+        private PendingSubjectEndRepositoryInterface $pendingEnds,
     ) {}
 
     /**
      * The subject's end survey, prepared ahead from the template chosen for it (else its game
      * system's, else its type's): it waits for the end and then goes out by itself or is
      * offered, as the type says until the organizer changes it. On a subject that already ended
-     * it is ready to send. Preparing again gives the same survey, taken back if it had been
+     * it is ready to send, unless its end notice has not been handled yet: it then waits for it. Preparing again gives the same survey, taken back if it had been
      * dismissed without opening.
      *
      * @throws AuthorizationException
@@ -116,10 +118,13 @@ final readonly class OrganizerSurveyService
     {
         $endKey = "{$subject->sourceType}:{$subject->subjectId}";
         $type = $this->settings->forSubjectType($subject->sourceType);
-        $endedAt ??= $subject->status === SurveySubjectStatus::Ended ? $now : null;
 
         try {
-            return DB::transaction(function () use ($subject, $template, $type, $endKey, $userId, $endedAt): Survey {
+            return DB::transaction(function () use ($subject, $template, $type, $endKey, $userId, $now, $endedAt): Survey {
+                // Its end notice not handled yet, it waits for it like one prepared ahead; the
+                // mark is held until this commits, so that notice sees it (surveys#160)
+                $endedAt ??= $subject->status === SurveySubjectStatus::Ended && ! $this->pendingEnds->isPending($subject->sourceType, $subject->subjectId, $now) ? $now : null;
+
                 $survey = $this->lifecycle->createFromTemplateForSubject(
                     $subject->sourceType,
                     $subject->subjectId,

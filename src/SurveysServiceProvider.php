@@ -50,6 +50,7 @@ use Modules\Surveys\Console\Commands\CloseDueSurveysCommand;
 use Modules\Surveys\Console\Commands\PruneAnswerFilesCommand;
 use Modules\Surveys\Console\Commands\SendScheduledSurveysCommand;
 use Modules\Surveys\Console\Commands\SendSurveyRemindersCommand;
+use Modules\Surveys\Domain\Repositories\PendingSubjectEndRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SubjectEndChoiceRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
@@ -67,6 +68,7 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentOrganizedSurveysQuery;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentPendingSubjectEndRepository;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentPendingSurveysQuery;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentResponseStore;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSubjectEndChoiceRepository;
@@ -86,6 +88,7 @@ use Modules\Surveys\Infrastructure\Services\SurveyInvitationSender;
 use Modules\Surveys\Infrastructure\Services\SurveySettings;
 use Modules\Surveys\Infrastructure\Services\SurveySubjectLinks;
 use Modules\Surveys\Listeners\OfferSurveyWhenSubjectEnds;
+use Modules\Surveys\Listeners\RememberPendingSubjectEnd;
 use Modules\Surveys\Listeners\WithdrawSurveysWhenSubjectIsCancelled;
 use Modules\Surveys\Notifications\SurveyMailCategories;
 use Modules\Surveys\Policies\SurveyPolicy;
@@ -120,6 +123,7 @@ final class SurveysServiceProvider extends ModuleServiceProvider
         $this->app->bind(SurveyRepositoryInterface::class, EloquentSurveyRepository::class);
         $this->app->bind(SurveyTemplateRepositoryInterface::class, EloquentSurveyTemplateRepository::class);
         $this->app->bind(SubjectEndChoiceRepositoryInterface::class, EloquentSubjectEndChoiceRepository::class);
+        $this->app->bind(PendingSubjectEndRepositoryInterface::class, EloquentPendingSubjectEndRepository::class);
         $this->app->bind(SurveyRecipientStoreInterface::class, EloquentSurveyRecipientStore::class);
         $this->app->bind(AudienceResolverInterface::class, EloquentAudienceResolver::class);
         $this->app->bind(ResponseStoreInterface::class, EloquentResponseStore::class);
@@ -172,6 +176,8 @@ final class SurveysServiceProvider extends ModuleServiceProvider
      */
     private function registerEventListeners(): void
     {
+        // In this order: the end is marked pending before its notice waits in the queue
+        Event::listen(SurveySubjectEnded::class, RememberPendingSubjectEnd::class);
         Event::listen(SurveySubjectEnded::class, OfferSurveyWhenSubjectEnds::class);
         Event::listen(SurveySubjectCancelled::class, WithdrawSurveysWhenSubjectIsCancelled::class);
     }
