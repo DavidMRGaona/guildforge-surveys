@@ -17,8 +17,8 @@ use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTe
 use PHPUnit\Framework\TestCase;
 
 /**
- * Which survey of a subject goes out on its end can change while the subject has not ended: a
- * prepared one steps down to an ordinary draft, and a draft of the subject's own steps up.
+ * Which survey of a subject goes out on its end can change until it goes out, also after the
+ * end: a prepared one steps down to an ordinary draft, and a draft of the subject's own steps up.
  */
 final class SurveyEndKeyTest extends TestCase
 {
@@ -47,9 +47,22 @@ final class SurveyEndKeyTest extends TestCase
         $this->assertSame('thing-1', $survey->subject()?->subjectId);
     }
 
-    public function test_a_survey_whose_subject_ended_keeps_its_end_key(): void
+    public function test_after_the_end_a_survey_that_never_went_out_steps_down_and_is_not_sent(): void
     {
         $survey = $this->survey(self::KEY, subjectEndedAt: $this->now);
+        $survey->scheduleSending($this->now->modify('+12 hours'));
+
+        $survey->releaseEndKey();
+
+        $this->assertNull($survey->subjectEndKey());
+        $this->assertNull($survey->scheduledSendAt());
+        $this->assertFalse($survey->isDueForSending($this->now->modify('+1 day')));
+    }
+
+    public function test_a_survey_waiting_for_review_keeps_its_end_key(): void
+    {
+        $survey = $this->survey(self::KEY, subjectEndedAt: $this->now);
+        $survey->submitForReview('user-1', $this->now);
 
         $this->expectException(InvalidSurveyStateException::class);
 

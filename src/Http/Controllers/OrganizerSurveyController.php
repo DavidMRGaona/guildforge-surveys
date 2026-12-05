@@ -65,6 +65,10 @@ final class OrganizerSurveyController extends Controller
             ],
             'surveys' => $this->organized->forSubject($type, $subject, $userId),
             'prepareUrl' => $this->service->preparationAvailable($found) ? route('surveys.manage.prepare', [$type, $subject]) : null,
+            // After the end the template can be chosen; before it, the end survey choice decides
+            'prepareTemplates' => $found->status === SurveySubjectStatus::Ended && $this->service->preparationAvailable($found)
+                ? $this->prepareTemplates($type, $subject, $userId)
+                : null,
             // A cancelled subject has nobody left to ask
             'endChoice' => $this->endChoiceProps($type, $subject, $userId),
             'createUrls' => $found->status === SurveySubjectStatus::Cancelled ? null : [
@@ -81,10 +85,16 @@ final class OrganizerSurveyController extends Controller
     }
 
     /**
-     * Prepares the subject's end survey from its type's template and opens it in the editor.
+     * Prepares the subject's end survey and opens it in the editor: from the template chosen for
+     * it (else its game system's or type's) or, after the end, from the one picked here, which
+     * goes through the end survey choice like picking it there.
      */
     public function prepare(Request $request, string $type, string $subject): RedirectResponse
     {
+        if ($request->filled('template')) {
+            return $this->prepareFromTemplate($request, $type, $subject);
+        }
+
         try {
             $survey = $this->service->prepare($type, $subject, (string) $request->user()?->getAuthIdentifier());
         } catch (SubjectNotFoundException) {
@@ -97,6 +107,59 @@ final class OrganizerSurveyController extends Controller
 
         return redirect()->route('surveys.manage.edit', $survey->id()->value)
             ->with('success', __('surveys::messages.manage.prepared'));
+    }
+
+    private function prepareFromTemplate(Request $request, string $type, string $subject): RedirectResponse
+    {
+        $source = $this->sources->source($type);
+        $found = $source?->find($subject);
+        abort_unless($found instanceof SurveySubjectDTO, 404);
+
+        $userId = (string) $request->user()?->getAuthIdentifier();
+        abort_unless($source->canManage($userId, $subject), 403);
+
+        $offered = $found->status === SurveySubjectStatus::Ended ? $this->prepareTemplates($type, $subject, $userId) : null;
+        $data = $request->validate([
+            'template' => ['required', 'string', Rule::in(array_column($offered ?? [], 'value'))],
+        ]);
+
+        try {
+            $outcome = $this->endChoice->choose($type, $subject, new EndSurveySelection($data['template']), $userId);
+        } catch (AuthorizationException) {
+            abort(403);
+        }
+
+        $choice = $this->endChoice->forForm($type, $subject, $userId, SurveySurface::Web);
+        if ($outcome === EndSurveyChoiceOutcome::Locked) {
+            return back()->with('error', $choice->lockedReason ?? __('surveys::messages.manage.not_sendable'));
+        }
+
+        return $choice?->editUrl !== null
+            ? redirect()->to($choice->editUrl)->with('success', __('surveys::messages.manage.prepared'))
+            : back()->with('error', __('surveys::messages.manage.prepare_unavailable.no_template'));
+    }
+
+    /**
+     * The templates the end survey can be prepared from after the end, as the end survey choice
+     * offers them (the default one first): null when it offers none.
+     *
+     * @return list<array{value: string, label: string}>|null
+     */
+    private function prepareTemplates(string $type, string $subject, string $userId): ?array
+    {
+        $choice = $this->endChoice->forForm($type, $subject, $userId, SurveySurface::Web);
+        if (! $choice instanceof EndSurveyChoiceDTO || $choice->locked) {
+            return null;
+        }
+
+        $templates = [];
+        foreach ($choice->options as $option) {
+            if ($option->value === 'type-default' || str_starts_with($option->value, 'template:')) {
+                $templates[] = ['value' => $option->value, 'label' => $option->label];
+            }
+        }
+
+        return $templates === [] ? null : $templates;
     }
 
     /**

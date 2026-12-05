@@ -267,13 +267,13 @@ final class Survey
     }
 
     /**
-     * The subject's end survey steps down to an ordinary draft of the subject, while it still
-     * waits for the end: another survey (or none) goes out on the end instead, and nothing
-     * written in it is lost.
+     * The subject's end survey steps down to an ordinary draft of the subject, until it goes out
+     * (sent, or sent to a moderator), also after the end: another survey (or none) goes out
+     * instead, its scheduled sending is dropped, and nothing written in it is lost.
      */
     public function releaseEndKey(): void
     {
-        if (! $this->isAwaitingSubjectEnd()) {
+        if ($this->subjectEndKey === null || $this->status !== SurveyStatus::Draft || $this->wasOpened()) {
             throw InvalidSurveyStateException::notAwaitingSubjectEnd($this->id->value);
         }
 

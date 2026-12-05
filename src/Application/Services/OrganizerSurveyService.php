@@ -107,15 +107,18 @@ final readonly class OrganizerSurveyService
      * does not ask who is preparing it: callers check. When the subject already has one (made
      * meanwhile by another click or by the end), that one is given back.
      *
+     * @param  DateTimeImmutable|null  $endedAt  When the subject ended, for one replacing an end survey that was told; else now if it ended
+     *
      * @throws SubjectNotFoundException
      */
-    public function prepareFrom(SurveySubjectDTO $subject, SurveyTemplate $template, string $userId, DateTimeImmutable $now): Survey
+    public function prepareFrom(SurveySubjectDTO $subject, SurveyTemplate $template, string $userId, DateTimeImmutable $now, ?DateTimeImmutable $endedAt = null): Survey
     {
         $endKey = "{$subject->sourceType}:{$subject->subjectId}";
         $type = $this->settings->forSubjectType($subject->sourceType);
+        $endedAt ??= $subject->status === SurveySubjectStatus::Ended ? $now : null;
 
         try {
-            return DB::transaction(function () use ($subject, $template, $type, $endKey, $userId, $now): Survey {
+            return DB::transaction(function () use ($subject, $template, $type, $endKey, $userId, $endedAt): Survey {
                 $survey = $this->lifecycle->createFromTemplateForSubject(
                     $subject->sourceType,
                     $subject->subjectId,
@@ -124,7 +127,7 @@ final readonly class OrganizerSurveyService
                     $type->closeDays,
                     $endKey,
                     createdBy: $userId,
-                    subjectEndedAt: $subject->status === SurveySubjectStatus::Ended ? $now : null,
+                    subjectEndedAt: $endedAt,
                 );
 
                 if ($survey->isAwaitingSubjectEnd()) {

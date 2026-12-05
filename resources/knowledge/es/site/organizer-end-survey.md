@@ -57,7 +57,9 @@ En **Encuesta al terminar** elige qué sale cuando termine:
 - **Una encuesta propia**: elige en **Partir de** la plantilla de base, pulsa **Guardar** y cámbiala con **Editar la encuesta**.
 - **Ninguna**: no sale ninguna encuesta.
 
-Pulsa **Guardar**. Puedes cambiarlo mientras la actividad no haya terminado.
+Pulsa **Guardar**. Puedes cambiarlo hasta que la encuesta sale, también después de que la actividad haya terminado: entonces la plantilla que elijas prepara la encuesta en el momento y sustituye a la que había, que se borra si estaba tal cual o se queda como borrador si la habías cambiado. La nueva sale cuando habría salido la otra. Si ya la enviaste (o está **En revisión**), ya no se puede cambiar.
+
+Si la actividad terminó sin encuesta, **Prepara la encuesta** te deja elegir la **Plantilla** de la que parte, con la de su tipo marcada.
 
 ## Revisión
 
