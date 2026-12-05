@@ -10,6 +10,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Resources\Pages\Page;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Surveys\Domain\Entities\Survey;
@@ -111,27 +112,35 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
     }
 
     /**
-     * @return iterable<string, array{SurveyStatus}>
+     * @return iterable<string, array{class-string<EditSurvey|ViewSurvey>, SurveyStatus}>
      */
-    public static function statuses(): iterable
+    public static function pagesAndStatuses(): iterable
     {
-        foreach (SurveyStatus::cases() as $status) {
-            yield $status->value => [$status];
+        foreach ([EditSurvey::class, ViewSurvey::class] as $page) {
+            foreach (SurveyStatus::cases() as $status) {
+                yield class_basename($page).' '.$status->value => [$page, $status];
+            }
         }
     }
 
     /**
      * At 1024 px with the sidebar open the header has 640 px and the title takes about 220: grey
-     * buttons in view (help included) show only their icon below 1280 px, the highlighted one
-     * keeps its label.
+     * buttons in view, help included (last, as everywhere in the panel), show only their icon
+     * below 1280 px; the highlighted one keeps its label.
+     *
+     * @param  class-string<EditSurvey|ViewSurvey>  $pageClass
      */
-    #[DataProvider('statuses')]
-    public function test_grey_buttons_in_view_show_only_their_icon_below_xl(SurveyStatus $status): void
+    #[DataProvider('pagesAndStatuses')]
+    public function test_grey_buttons_in_view_show_only_their_icon_below_xl(string $pageClass, SurveyStatus $status): void
     {
+        $this->artisanCommand('knowledge:sync')->assertSuccessful()->run();
         $survey = $this->surveyIn($status);
         $this->actingAs($this->userWith(self::EVERYTHING));
 
-        $page = Livewire::test(EditSurvey::class, ['record' => $survey->id()->value]);
+        $page = Livewire::test($pageClass, ['record' => $survey->id()->value]);
+        $help = $this->lastHeaderAction($page);
+        $this->assertInstanceOf(Action::class, $help);
+        $this->assertSame('contextualHelp', $help->getName());
 
         foreach ($this->headerActions($page) as $item) {
             if (! $item instanceof Action || ! $item->isVisible()) {
@@ -165,6 +174,40 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
 
         $this->assertSame(['preview', 'approve', 'reject'], $this->layout($page));
         $this->assertSame(['approve'], $this->highlighted($page));
+        // Nothing for them in the menu: no empty «⋯» either
+        $this->assertTrue($this->menu($page)->isHidden());
+    }
+
+    /**
+     * «Rechazar» is grey beside «Aprobar», but the button that sends the reason to the organizer
+     * stays red, as in the survey list.
+     *
+     * @param  class-string<EditSurvey|ViewSurvey>  $pageClass
+     */
+    #[DataProvider('pages')]
+    public function test_rejecting_still_confirms_in_red(string $pageClass): void
+    {
+        $survey = $this->surveyIn(SurveyStatus::PendingReview);
+        $this->actingAs($this->userWith(self::EVERYTHING));
+
+        $page = Livewire::test($pageClass, ['record' => $survey->id()->value])
+            ->mountAction('reject')
+            ->instance();
+        $this->assertInstanceOf(Page::class, $page);
+        $reject = $page->getMountedAction();
+
+        $this->assertInstanceOf(Action::class, $reject);
+        $this->assertSame('gray', $reject->getColor());
+        $this->assertSame('danger', $reject->getModalSubmitAction()?->getColor());
+    }
+
+    /**
+     * @return iterable<string, array{class-string<EditSurvey|ViewSurvey>}>
+     */
+    public static function pages(): iterable
+    {
+        yield 'edit' => [EditSurvey::class];
+        yield 'read-only' => [ViewSurvey::class];
     }
 
     public function test_the_menu_is_a_square_button_named_more_actions(): void
@@ -245,6 +288,18 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
         }
 
         return $names;
+    }
+
+    /**
+     * @param  Testable<EditSurvey|ViewSurvey>  $page
+     */
+    private function lastHeaderAction(Testable $page): Action|ActionGroup
+    {
+        $actions = $this->headerActions($page);
+        $last = end($actions);
+        $this->assertNotFalse($last, 'The header has no actions.');
+
+        return $last;
     }
 
     /**

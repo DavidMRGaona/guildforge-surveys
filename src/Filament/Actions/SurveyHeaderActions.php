@@ -31,7 +31,7 @@ final class SurveyHeaderActions
             self::compact(self::previewInView()),
             self::resultsInView()->color('primary'),
             SurveyActions::approve()->after($refresh),
-            self::compact(SurveyActions::reject()->color('gray'))->after($refresh),
+            self::rejectInView()->after($refresh),
             SurveyActions::open()->after($refresh),
             self::compact(SurveyActions::close())->after($refresh),
             self::menu([
@@ -55,9 +55,12 @@ final class SurveyHeaderActions
     {
         return [
             self::compact(self::previewInView()),
-            self::resultsInView()->color(static fn (SurveyModel $record): string => self::canEdit($record) ? 'gray' : 'primary'),
+            // Highlighted only for whoever cannot edit; beside «Editar» it is one more grey button
+            self::resultsInView()
+                ->color(static fn (SurveyModel $record): string => self::canEdit($record) ? 'gray' : 'primary')
+                ->labeledFrom(static fn (SurveyModel $record): ?string => self::canEdit($record) ? 'xl' : null),
             SurveyActions::approve()->after($refresh),
-            self::compact(SurveyActions::reject()->color('gray'))->after($refresh),
+            self::rejectInView()->after($refresh),
             EditAction::make()
                 ->color('primary')
                 ->visible(static fn (SurveyModel $record): bool => ! self::isPendingReview($record)),
@@ -93,6 +96,17 @@ final class SurveyHeaderActions
     private static function compact(Action $action): Action
     {
         return $action->labeledFrom('xl');
+    }
+
+    /**
+     * Grey beside «Aprobar», so the two decisions do not compete; the button that sends the
+     * reason to the organizer stays red, as in the survey list.
+     */
+    private static function rejectInView(): Action
+    {
+        return self::compact(SurveyActions::reject())
+            ->color('gray')
+            ->modalSubmitAction(static fn (Action $action): Action => $action->color('danger'));
     }
 
     /**
