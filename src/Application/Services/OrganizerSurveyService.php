@@ -9,6 +9,7 @@ use App\Application\Surveys\Enums\SurveySubjectStatus;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use DateTimeImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -107,15 +108,18 @@ final readonly class OrganizerSurveyService
      * does not ask who is preparing it: callers check. When the subject already has one (made
      * meanwhile by another click or by the end), that one is given back.
      *
+     * @param  DateTimeImmutable|null  $endedAt  When the subject ended, for one replacing an end survey that was told; else now if it ended
+     *
      * @throws SubjectNotFoundException
      */
-    public function prepareFrom(SurveySubjectDTO $subject, SurveyTemplate $template, string $userId, DateTimeImmutable $now): Survey
+    public function prepareFrom(SurveySubjectDTO $subject, SurveyTemplate $template, string $userId, DateTimeImmutable $now, ?DateTimeImmutable $endedAt = null): Survey
     {
         $endKey = "{$subject->sourceType}:{$subject->subjectId}";
         $type = $this->settings->forSubjectType($subject->sourceType);
+        $endedAt ??= $subject->status === SurveySubjectStatus::Ended ? $now : null;
 
         try {
-            return DB::transaction(function () use ($subject, $template, $type, $endKey, $userId, $now): Survey {
+            return DB::transaction(function () use ($subject, $template, $type, $endKey, $userId, $endedAt): Survey {
                 $survey = $this->lifecycle->createFromTemplateForSubject(
                     $subject->sourceType,
                     $subject->subjectId,
@@ -124,7 +128,7 @@ final readonly class OrganizerSurveyService
                     $type->closeDays,
                     $endKey,
                     createdBy: $userId,
-                    subjectEndedAt: $subject->status === SurveySubjectStatus::Ended ? $now : null,
+                    subjectEndedAt: $endedAt,
                 );
 
                 if ($survey->isAwaitingSubjectEnd()) {
@@ -316,7 +320,7 @@ final readonly class OrganizerSurveyService
     /**
      * Sends a scheduled survey whose time has come, on nobody's behalf: changed content goes to
      * review in the name of whoever changed it. Null when there was nothing to send any more
-     * (sent, dismissed or moved meanwhile).
+     * (sent, dismissed, moved or deleted meanwhile: an end survey replaced after the end, say).
      *
      * @throws InvalidSurveyStateException
      */
@@ -325,7 +329,12 @@ final readonly class OrganizerSurveyService
         $now ??= now()->toDateTimeImmutable();
 
         [$outcome, $survey] = DB::transaction(function () use ($id, $now): array {
-            $survey = $this->surveys->findForUpdate($id);
+            try {
+                $survey = $this->surveys->findForUpdate($id);
+            } catch (ModelNotFoundException) {
+                return [null, null];
+            }
+
             if (! $survey->isDueForSending($now)) {
                 return [null, $survey];
             }
@@ -333,7 +342,7 @@ final readonly class OrganizerSurveyService
             return [$this->sendLocked($survey, $survey->lastChangedBy() ?? $survey->createdBy() ?? '', $now), $survey];
         });
 
-        if ($outcome === SendOutcome::SentForReview) {
+        if ($outcome === SendOutcome::SentForReview && $survey instanceof Survey) {
             $this->reviewNotifier->submittedForReview($survey);
         }
 

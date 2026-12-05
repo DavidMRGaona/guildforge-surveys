@@ -57,6 +57,8 @@ export interface ManageSubjectProps {
     surveys: OrganizedSurvey[];
     /** While the subject's end survey can be prepared ahead. */
     prepareUrl: string | null;
+    /** After the end, the templates it can be prepared from (the default one first); null before it. */
+    prepareTemplates: EndSurveyChoiceOption[] | null;
     /** New surveys, polls and availability surveys of the organizer's own; null once the subject is cancelled. */
     createUrls: { form: string; poll: string; availability: string } | null;
     /** Which survey goes out when the subject ends; null when there is nothing to choose. */

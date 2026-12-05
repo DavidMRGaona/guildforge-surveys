@@ -41,8 +41,14 @@ use Symfony\Component\Routing\Exception\RouteNotFoundException;
  * its default template (nothing stored: its game system's, else its type's, decided when it is
  * needed), another template or none (a row per subject), a survey
  * of its own (the subject's end survey itself, prepared from a template or promoted from one of
- * its drafts). It can change until the subject ends; a prepared survey that is replaced is
- * dropped when untouched and kept as a draft of the subject when edited, so nothing is lost.
+ * its drafts). It can change until the end survey goes out (sent, or sent to a moderator) or the
+ * subject is cancelled; a prepared survey that is replaced is dropped when untouched and kept as
+ * a draft of the subject when edited, so nothing is lost.
+ *
+ * After the end nothing waits for it any more, so a choice takes effect at once: a template
+ * prepares the end survey now, a draft becomes it, none leaves the subject without one. The new
+ * one goes out as the replaced one would have (at its scheduled time, or offered), and a survey
+ * of its own is not offered (it would be a template prepared now as well).
  *
  * Option values: type-default, template:<id>, own (with a base template:<id>), survey:<id> (the
  * end survey in force), draft:<id>, none. A subject its module does not offer yet (an unpublished
@@ -101,7 +107,7 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
 
         $current = $this->selected($sourceType, $subject, $endSurvey, $this->choices->find($sourceType, $subjectId), $names);
         $offer = $subject instanceof SurveySubjectDTO
-            ? $this->offer($sourceType, $subject, $names, $this->inForce($endSurvey), $this->drafts($subject), $current, withOwn: true)
+            ? $this->offer($sourceType, $subject, $names, $this->inForce($endSurvey), $this->drafts($subject), $current, withOwn: ! $this->hasEnded($subject, $endSurvey))
             : $this->offer($sourceType, null, $names, $this->inForce($endSurvey), [], $current, withOwn: false);
         $lockedReason = $this->lockedReason($subject, $endSurvey);
 
@@ -142,6 +148,10 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
             $names = $this->templates->formNames();
             if ($selection->value !== self::OWN && $selection->value === $this->selected($sourceType, $subject, $endSurvey, $stored, $names)) {
                 return EndSurveyChoiceOutcome::Unchanged;
+            }
+
+            if ($subject instanceof SurveySubjectDTO && $this->hasEnded($subject, $endSurvey)) {
+                return $this->applyAfterEnd($subject, $selection->value, $endSurvey, $names, $userId);
             }
 
             return $this->apply($sourceType, $subjectId, $subject, $selection, $endSurvey, $names, $userId);
@@ -212,6 +222,71 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
         // survey:<id> is only ever the one in force, which was handled as unchanged; drafts are
         // only offered for a subject its module offers
         throw new InvalidArgumentException("Unknown end survey choice '{$value}'.");
+    }
+
+    /**
+     * A choice once the subject ended, taking effect at once. The end survey that replaces another
+     * keeps its end and its scheduled sending; without one it is offered to the organizers, who
+     * are choosing it right now.
+     *
+     * @param  array<string, string>  $names
+     */
+    private function applyAfterEnd(SurveySubjectDTO $subject, string $value, ?Survey $endSurvey, array $names, string $userId): EndSurveyChoiceOutcome
+    {
+        $sourceType = $subject->sourceType;
+        $subjectId = $subject->subjectId;
+        $endedAt = $endSurvey?->subjectEndedAt() ?? now()->toDateTimeImmutable();
+        $sendAt = $endSurvey?->scheduledSendAt();
+
+        if ($value === self::NONE) {
+            $released = $this->stepDown($endSurvey);
+            $this->choices->save(SubjectEndChoice::none($sourceType, $subjectId), $userId);
+
+            return $released ? EndSurveyChoiceOutcome::ReleasedAsDraft : EndSurveyChoiceOutcome::Saved;
+        }
+
+        if ($value === self::TYPE_DEFAULT || str_starts_with($value, 'template:')) {
+            $template = $value === self::TYPE_DEFAULT
+                ? $this->endTemplates->defaultTemplate($sourceType, $subject)
+                : $this->templates->find($this->knownTemplateId($value, $names));
+            $released = $this->stepDown($endSurvey);
+            $this->choices->forget($sourceType, $subjectId);
+
+            // A default without a template sends nothing, as it would have on the end
+            if ($template instanceof SurveyTemplate) {
+                $prepared = $this->organizerSurveys->prepareFrom($subject, $template, $userId, now()->toDateTimeImmutable(), $endedAt);
+                $this->followSending($prepared, $sendAt);
+            }
+
+            return $released ? EndSurveyChoiceOutcome::ReleasedAsDraft : EndSurveyChoiceOutcome::Saved;
+        }
+
+        if (str_starts_with($value, 'draft:')) {
+            $draft = $this->draft($subject, substr($value, strlen('draft:')));
+            $released = $this->stepDown($endSurvey);
+            $this->choices->forget($sourceType, $subjectId);
+
+            $draft->becomeEndSurvey($this->endKey($sourceType, $subjectId));
+            $draft->markSubjectEnded($endedAt);
+            $this->followSending($draft, $sendAt);
+            $this->surveys->save($draft);
+
+            return $released ? EndSurveyChoiceOutcome::ReleasedAsDraft : EndSurveyChoiceOutcome::Saved;
+        }
+
+        // own is not offered after the end; survey:<id> is only the one in force (unchanged)
+        throw new InvalidArgumentException("Unknown end survey choice '{$value}' once the subject ended.");
+    }
+
+    /**
+     * The new end survey goes out when the one it replaces would have.
+     */
+    private function followSending(Survey $survey, ?DateTimeImmutable $sendAt): void
+    {
+        if ($sendAt instanceof DateTimeImmutable) {
+            $survey->scheduleSending($sendAt);
+            $this->surveys->save($survey);
+        }
     }
 
     /**
@@ -321,7 +396,8 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
             return $this->inForce($endSurvey) instanceof Survey ? 'survey:'.$endSurvey->id()->value : self::NONE;
         }
 
-        if ($stored instanceof SubjectEndChoice && $stored->isNone()) {
+        // Ended without an end survey: none went out, whatever was chosen
+        if (($stored instanceof SubjectEndChoice && $stored->isNone()) || $this->hasEnded($subject, null)) {
             return self::NONE;
         }
 
@@ -343,15 +419,32 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
             : null;
     }
 
+    /**
+     * Locked once the end survey went out (opened, or sent to a moderator) or the subject was
+     * cancelled; an ended subject can still change a survey nobody received, while its module
+     * still offers it (nothing could be prepared about it otherwise).
+     */
     private function lockedReason(?SurveySubjectDTO $subject, ?Survey $endSurvey): ?string
     {
         return match (true) {
             $subject?->status === SurveySubjectStatus::Cancelled => (string) __('surveys::messages.end_choice.locked.cancelled'),
-            $endSurvey instanceof Survey && $endSurvey->wasOpened() => (string) __('surveys::messages.end_choice.locked.sent'),
-            $subject?->status === SurveySubjectStatus::Ended,
-            $endSurvey instanceof Survey && ! $endSurvey->isAwaitingSubjectEnd() => (string) __('surveys::messages.end_choice.locked.ended'),
+            $endSurvey instanceof Survey && ! $this->notSentYet($endSurvey) => (string) __('surveys::messages.end_choice.locked.sent'),
+            ! $subject instanceof SurveySubjectDTO && $this->hasEnded(null, $endSurvey) => (string) __('surveys::messages.end_choice.locked.unavailable'),
             default => null,
         };
+    }
+
+    private function notSentYet(Survey $survey): bool
+    {
+        return $survey->status() === SurveyStatus::Draft && ! $survey->wasOpened();
+    }
+
+    /**
+     * Whether the subject ended, as its module says now or as its end survey was told.
+     */
+    private function hasEnded(?SurveySubjectDTO $subject, ?Survey $endSurvey): bool
+    {
+        return $subject?->status === SurveySubjectStatus::Ended || $endSurvey?->subjectEndedAt() instanceof DateTimeImmutable;
     }
 
     /**
@@ -397,7 +490,7 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
 
     /**
      * The panel edits the survey for whoever manages surveys (or shows it once it went its way);
-     * the organizer's editor serves everyone else who manages the subject while it still waits.
+     * the organizer's editor serves everyone else who manages the subject until it goes out.
      */
     private function editUrl(string $userId, SurveySubjectSourceInterface $source, string $subjectId, ?Survey $endSurvey, SurveySurface $surface): ?string
     {
@@ -408,8 +501,8 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
         $user = UserModel::query()->find($userId);
         if ($surface === SurveySurface::Panel && $user instanceof UserModel) {
             $page = match (true) {
-                $endSurvey->isAwaitingSubjectEnd() && $this->authorization->can($user, self::MANAGE) => 'edit',
-                ! $endSurvey->isAwaitingSubjectEnd() && $this->authorization->canAny($user, [self::MANAGE, self::VIEW]) => 'view',
+                $this->notSentYet($endSurvey) && $this->authorization->can($user, self::MANAGE) => 'edit',
+                ! $this->notSentYet($endSurvey) && $this->authorization->canAny($user, [self::MANAGE, self::VIEW]) => 'view',
                 default => null,
             };
 
@@ -422,7 +515,7 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
             }
         }
 
-        return $endSurvey->isAwaitingSubjectEnd() && $source->canManage($userId, $subjectId)
+        return $this->notSentYet($endSurvey) && $source->canManage($userId, $subjectId)
             ? route('surveys.manage.edit', $endSurvey->id()->value)
             : null;
     }

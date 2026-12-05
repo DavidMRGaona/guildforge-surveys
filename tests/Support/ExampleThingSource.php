@@ -35,6 +35,9 @@ final class ExampleThingSource implements SurveySubjectAttributeValuesInterface,
 
     public static SurveySubjectStatus $status = SurveySubjectStatus::Active;
 
+    /** False while its module no longer offers thing-1 (an event taken off the site, say) */
+    public static bool $offered = true;
+
     /** @var list<string> users canManage() lets in on thing-3, its organizers too */
     public static array $otherManagers = [];
 
@@ -53,6 +56,7 @@ final class ExampleThingSource implements SurveySubjectAttributeValuesInterface,
         self::$managers = [];
         self::$title = 'Partida de ejemplo';
         self::$status = SurveySubjectStatus::Active;
+        self::$offered = true;
         self::$otherManagers = [];
         self::$otherStatus = SurveySubjectStatus::Active;
         self::$gameSystem = null;
@@ -83,7 +87,7 @@ final class ExampleThingSource implements SurveySubjectAttributeValuesInterface,
             );
         }
 
-        return $subjectId === 'thing-1' ? new SurveySubjectDTO(
+        return $subjectId === 'thing-1' && self::$offered ? new SurveySubjectDTO(
             sourceType: self::TYPE,
             subjectId: 'thing-1',
             title: self::$title,

@@ -123,6 +123,66 @@ final class OrganizerPrepareTest extends ModuleTestCase
             ->assertSessionHas('success', __('surveys::messages.manage.prepared'));
     }
 
+    public function test_before_the_end_preparing_asks_no_template(): void
+    {
+        $this->actingAs($this->organizer)->get($this->subjectUrl())
+            ->assertInertia(fn (Assert $page) => $page->where('prepareTemplates', null));
+    }
+
+    public function test_after_the_end_the_page_offers_the_templates_to_prepare_from(): void
+    {
+        $other = $this->otherTemplate();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+
+        $this->actingAs($this->organizer)->get($this->subjectUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('prepareUrl', route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']))
+                ->where('prepareTemplates', [
+                    ['value' => 'type-default', 'label' => 'Plantilla del tipo: «Valoración de ejemplo»'],
+                    ['value' => 'template:'.$other->id()->value, 'label' => 'Torneo de ejemplo'],
+                ]));
+    }
+
+    public function test_after_the_end_preparing_from_another_template_opens_it_in_the_editor(): void
+    {
+        $other = $this->otherTemplate();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+
+        $response = $this->actingAs($this->organizer)
+            ->post(route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']), ['template' => 'template:'.$other->id()->value]);
+
+        $survey = $this->surveys->findBySubjectEnd(ExampleThingSource::TYPE.':thing-1');
+        $this->assertInstanceOf(Survey::class, $survey);
+        $this->assertSame($other->id()->value, $survey->templateId()?->value);
+        $this->assertFalse($survey->isAwaitingSubjectEnd());
+        $response->assertRedirect(route('surveys.manage.edit', $survey->id()->value))
+            ->assertSessionHas('success', __('surveys::messages.manage.prepared'));
+    }
+
+    public function test_preparing_from_a_template_when_the_choice_is_locked_says_why(): void
+    {
+        $other = $this->otherTemplate();
+        ExampleThingSource::$status = SurveySubjectStatus::Cancelled;
+
+        $this->actingAs($this->organizer)
+            ->post(route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']), ['template' => 'template:'.$other->id()->value])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('error', __('surveys::messages.end_choice.locked.cancelled'));
+
+        $this->assertSame(0, SurveyModel::query()->count());
+    }
+
+    public function test_after_the_end_a_template_not_offered_is_refused(): void
+    {
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+
+        $this->actingAs($this->organizer)
+            ->post(route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']), ['template' => 'template:'.SurveyTemplateId::generate()->value])
+            ->assertSessionHasErrors('template');
+
+        $this->assertSame(0, SurveyModel::query()->count());
+    }
+
     public function test_strangers_cannot_prepare(): void
     {
         $this->actingAs(UserModel::factory()->create())
@@ -208,6 +268,20 @@ final class OrganizerPrepareTest extends ModuleTestCase
             ->assertSessionHas('error', __('surveys::messages.manage.not_sendable'));
 
         $this->assertTrue($this->surveys->findOrFail($survey->id())->isAwaitingSubjectEnd());
+    }
+
+    private function otherTemplate(): SurveyTemplate
+    {
+        $template = new SurveyTemplate(
+            SurveyTemplateId::generate(),
+            'Torneo de ejemplo',
+            null,
+            SurveyKind::Form,
+            SurveyDefinition::fromArray(SurveyDefinitionTest::everyTypeDefinition()),
+        );
+        $this->app->make(SurveyTemplateRepositoryInterface::class)->save($template);
+
+        return $template;
     }
 
     private function subjectUrl(): string

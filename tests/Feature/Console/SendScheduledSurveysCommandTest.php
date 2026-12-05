@@ -146,6 +146,15 @@ final class SendScheduledSurveysCommandTest extends ModuleTestCase
         $this->assertNull($this->app->make(OrganizerSurveyService::class)->sendScheduled($survey->id(), $this->now));
     }
 
+    public function test_a_survey_deleted_meanwhile_is_not_sent_by_the_schedule(): void
+    {
+        $survey = $this->scheduled($this->now->modify('-1 minute'));
+        // Replaced by another end survey after the subject ended, between listing and sending
+        $this->surveys->delete($survey->id());
+
+        $this->assertNull($this->app->make(OrganizerSurveyService::class)->sendScheduled($survey->id(), $this->now));
+    }
+
     public function test_runs_every_five_minutes(): void
     {
         $events = array_filter(

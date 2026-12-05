@@ -119,11 +119,11 @@ final class OrganizerEndChoiceTest extends ModuleTestCase
 
     public function test_a_locked_choice_is_not_saved(): void
     {
-        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        ExampleThingSource::$status = SurveySubjectStatus::Cancelled;
 
         $this->actingAs($this->organizer)
             ->post(route('surveys.manage.end-choice', [ExampleThingSource::TYPE, 'thing-1']), ['choice' => 'none'])
-            ->assertSessionHas('error', __('surveys::messages.end_choice.locked.ended'));
+            ->assertSessionHas('error', __('surveys::messages.end_choice.locked.cancelled'));
 
         $this->assertSame(0, SubjectEndChoiceModel::query()->count());
     }
