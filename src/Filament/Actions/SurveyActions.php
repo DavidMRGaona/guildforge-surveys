@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Filament\Actions;
 
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Checkbox;
@@ -27,6 +28,7 @@ use Modules\Surveys\Domain\Exceptions\SubjectNotFoundException;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Modules\Surveys\Filament\Resources\SurveyResource;
 use Modules\Surveys\Filament\Resources\SurveyTemplateResource;
+use Modules\Surveys\Filament\Support\SubjectCopyTargets;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
 
@@ -255,11 +257,19 @@ final class SurveyActions
             ->icon('heroicon-o-document-duplicate')
             ->color('gray')
             ->requiresConfirmation()
-            ->modalDescription(__('surveys::filament.actions.duplicate_description'))
+            ->modalDescription(static fn (SurveyModel $record): string => self::copiesToOtherSubjects($record)
+                ? __('surveys::filament.actions.duplicate_description_subject')
+                : __('surveys::filament.actions.duplicate_description'))
+            ->fillForm(static fn (SurveyModel $record): array => self::copiesToOtherSubjects($record) ? ['subject' => $record->subject_id] : [])
+            ->schema(static fn (SurveyModel $record): array => self::copiesToOtherSubjects($record) ? [self::copyTargetField($record)] : [])
             ->authorize(static fn (): bool => auth()->user()?->can('create', SurveyModel::class) === true)
-            ->action(static function (SurveyModel $record, Action $action): void {
+            ->action(static function (SurveyModel $record, Action $action, array $data): void {
+                $target = self::copiesToOtherSubjects($record) && is_string($data['subject'] ?? null) && $data['subject'] !== $record->subject_id
+                    ? $data['subject']
+                    : null;
+
                 try {
-                    $copy = app(SurveyDuplicationService::class)->duplicate(SurveyId::fromString($record->id), (string) auth()->id());
+                    $copy = app(SurveyDuplicationService::class)->duplicate(SurveyId::fromString($record->id), (string) auth()->id(), $target);
                 } catch (SubjectNotFoundException|SubjectCancelledException) {
                     Notification::make()->danger()->title(__('surveys::filament.actions.duplicate_failed'))->send();
 
@@ -268,6 +278,37 @@ final class SurveyActions
 
                 Notification::make()->success()->title(__('surveys::filament.actions.duplicate_done'))->send();
                 $action->redirect(SurveyResource::getUrl('edit', ['record' => $copy->id()->value]));
+            });
+    }
+
+    /**
+     * Whether a copy may go to another subject: a subject survey whose type has linkable records
+     * to search among.
+     */
+    private static function copiesToOtherSubjects(SurveyModel $record): bool
+    {
+        return is_string($record->subject_type) && app(SubjectCopyTargets::class)->isAvailable($record->subject_type);
+    }
+
+    /**
+     * «Para»: the survey's own subject (as before) or another of its type, checked again on save.
+     */
+    private static function copyTargetField(SurveyModel $record): Select
+    {
+        $type = (string) $record->subject_type;
+        $own = (string) $record->subject_id;
+
+        return Select::make('subject')
+            ->label(__('surveys::filament.actions.duplicate_subject'))
+            ->helperText(__('surveys::filament.actions.duplicate_subject_helper'))
+            ->searchable()
+            ->required()
+            ->getSearchResultsUsing(static fn (string $search): array => app(SubjectCopyTargets::class)->search($type, $search, (string) auth()->id()))
+            ->getOptionLabelUsing(static fn (mixed $value): ?string => is_string($value) ? app(SubjectCopyTargets::class)->label($type, $value) : null)
+            ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($type, $own): void {
+                if ($value !== $own && (! is_string($value) || ! app(SubjectCopyTargets::class)->offers($type, $value, (string) auth()->id()))) {
+                    $fail(__('surveys::filament.actions.duplicate_subject_unavailable'));
+                }
             });
     }
 

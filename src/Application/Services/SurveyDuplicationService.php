@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use InvalidArgumentException;
 use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
 use Modules\Surveys\Application\Exceptions\SubjectCancelledException;
 use Modules\Surveys\Application\Factories\SubjectSnapshotFactory;
@@ -43,25 +44,38 @@ final readonly class SurveyDuplicationService
     ) {}
 
     /**
-     * The panel's copy, about the same subject (or general, like the original). It does not ask
-     * who is copying: the panel checks.
+     * The panel's copy, about the same subject (or general, like the original) or, for a subject
+     * survey, another subject of its type. Copied to another subject it keeps its title, so its
+     * template and keys keep it comparable in the trends. It does not ask who is copying, nor
+     * whether the person may pick that subject: the panel checks.
+     *
+     * @param  string|null  $subjectId  Another subject of the original's type; null for its own
      *
      * @throws ModelNotFoundException
      * @throws SubjectNotFoundException
      * @throws SubjectCancelledException
+     * @throws InvalidArgumentException when a general survey is given a subject
      */
-    public function duplicate(SurveyId $id, string $userId, ?DateTimeImmutable $now = null): Survey
+    public function duplicate(SurveyId $id, string $userId, ?string $subjectId = null, ?DateTimeImmutable $now = null): Survey
     {
         $original = $this->surveys->findOrFail($id);
         $subject = $original->subject();
-        $snapshot = $subject instanceof SubjectSnapshot ? $this->snapshot($this->find($subject->sourceType, $subject->subjectId)) : null;
+        if (! $subject instanceof SubjectSnapshot && $subjectId !== null) {
+            throw new InvalidArgumentException("General survey '{$id->value}' cannot be copied to a subject.");
+        }
+
+        $sameSubject = ! $subject instanceof SubjectSnapshot || $subjectId === null || $subjectId === $subject->subjectId;
+        $snapshot = $subject instanceof SubjectSnapshot
+            ? $this->snapshot($this->find($subject->sourceType, $sameSubject ? $subject->subjectId : (string) $subjectId))
+            : null;
+        $closeDays = $sameSubject ? $this->settings->defaultCloseDays() : $this->settings->forSubjectType($subject->sourceType)->closeDays;
 
         $copy = $original->duplicate(
             SurveyId::generate(),
-            $this->copyTitle($original->title()),
+            $sameSubject ? $this->copyTitle($original->title()) : $original->title(),
             $snapshot,
             $userId,
-            $this->closingDate($now, $this->settings->defaultCloseDays()),
+            $this->closingDate($now, $closeDays),
         );
         $this->surveys->save($copy);
 
