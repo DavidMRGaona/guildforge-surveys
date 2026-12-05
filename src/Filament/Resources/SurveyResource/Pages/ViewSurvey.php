@@ -23,7 +23,7 @@ final class ViewSurvey extends ViewRecord
     {
         return [
             ...SurveyHeaderActions::forReadOnlyPage(fn () => $this->refreshFormData(['status'])),
-            ...array_filter([$this->knowledgeGuideAction('surveys.panel.open-share-close')]),
+            ...SurveyHeaderActions::help($this->knowledgeGuideAction('surveys.panel.open-share-close')),
         ];
     }
 

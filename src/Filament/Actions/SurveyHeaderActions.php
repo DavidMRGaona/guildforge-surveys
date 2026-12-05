@@ -28,12 +28,12 @@ final class SurveyHeaderActions
     public static function forEditPage(Closure $refresh): array
     {
         return [
-            self::previewInView(),
+            self::compact(self::previewInView()),
             self::resultsInView()->color('primary'),
             SurveyActions::approve()->after($refresh),
-            SurveyActions::reject()->color('gray')->after($refresh),
+            self::compact(SurveyActions::reject()->color('gray'))->after($refresh),
             SurveyActions::open()->after($refresh),
-            SurveyActions::close()->after($refresh),
+            self::compact(SurveyActions::close())->after($refresh),
             self::menu([
                 self::previewInMenu(),
                 self::resultsInMenu(),
@@ -54,10 +54,10 @@ final class SurveyHeaderActions
     public static function forReadOnlyPage(Closure $refresh): array
     {
         return [
-            self::previewInView(),
+            self::compact(self::previewInView()),
             self::resultsInView()->color(static fn (SurveyModel $record): string => self::canEdit($record) ? 'gray' : 'primary'),
             SurveyActions::approve()->after($refresh),
-            SurveyActions::reject()->color('gray')->after($refresh),
+            self::compact(SurveyActions::reject()->color('gray'))->after($refresh),
             EditAction::make()
                 ->color('primary')
                 ->visible(static fn (SurveyModel $record): bool => ! self::isPendingReview($record)),
@@ -72,6 +72,27 @@ final class SurveyHeaderActions
                 SurveyActions::saveAsTemplate(),
             ]),
         ];
+    }
+
+    /**
+     * «Ayuda sobre esta pantalla», last as in the rest of the panel, but compact like the other
+     * grey buttons: its label alone is wider than the room the title leaves at 1024 px.
+     *
+     * @return list<Action>
+     */
+    public static function help(?Action $help): array
+    {
+        return $help instanceof Action ? [self::compact($help)] : [];
+    }
+
+    /**
+     * A grey button in view shows only its icon below 1280 px, so the header fits in one row
+     * beside the title with the sidebar open (at 1024 px the header has 640 px and the title takes
+     * about 220). The highlighted action always keeps its label.
+     */
+    private static function compact(Action $action): Action
+    {
+        return $action->labeledFrom('xl');
     }
 
     /**

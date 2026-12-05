@@ -110,6 +110,41 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
         $this->assertSame([$highlighted], $this->highlighted($page));
     }
 
+    /**
+     * @return iterable<string, array{SurveyStatus}>
+     */
+    public static function statuses(): iterable
+    {
+        foreach (SurveyStatus::cases() as $status) {
+            yield $status->value => [$status];
+        }
+    }
+
+    /**
+     * At 1024 px with the sidebar open the header has 640 px and the title takes about 220: grey
+     * buttons in view (help included) show only their icon below 1280 px, the highlighted one
+     * keeps its label.
+     */
+    #[DataProvider('statuses')]
+    public function test_grey_buttons_in_view_show_only_their_icon_below_xl(SurveyStatus $status): void
+    {
+        $survey = $this->surveyIn($status);
+        $this->actingAs($this->userWith(self::EVERYTHING));
+
+        $page = Livewire::test(EditSurvey::class, ['record' => $survey->id()->value]);
+
+        foreach ($this->headerActions($page) as $item) {
+            if (! $item instanceof Action || ! $item->isVisible()) {
+                continue;
+            }
+            $this->assertSame(
+                $item->getColor() === 'primary' ? null : 'xl',
+                $item->getLabeledFromBreakpoint(),
+                "Breakpoint of {$item->getName()}",
+            );
+        }
+    }
+
     public function test_without_editing_the_read_only_page_highlights_the_results(): void
     {
         $survey = $this->surveyIn(SurveyStatus::Open);

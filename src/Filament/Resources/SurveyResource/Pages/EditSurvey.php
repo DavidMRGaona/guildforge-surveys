@@ -31,7 +31,7 @@ final class EditSurvey extends EditRecord
     {
         return [
             ...SurveyHeaderActions::forEditPage(fn () => $this->refreshFormData(['status'])),
-            ...array_filter([$this->knowledgeGuideAction('surveys.panel.open-share-close')]),
+            ...SurveyHeaderActions::help($this->knowledgeGuideAction('surveys.panel.open-share-close')),
         ];
     }
 
