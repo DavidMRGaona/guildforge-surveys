@@ -25,6 +25,7 @@ final class ViewSurvey extends ViewRecord
         return [
             SurveyActions::approve()->after(fn () => $this->refreshFormData(['status'])),
             SurveyActions::reject()->after(fn () => $this->refreshFormData(['status'])),
+            SurveyActions::preview(),
             SurveyActions::results(),
             SurveyActions::renewPublicLink(),
             SurveyActions::duplicate(),

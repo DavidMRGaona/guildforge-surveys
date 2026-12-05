@@ -32,6 +32,7 @@ final class EditSurvey extends EditRecord
         return [
             SurveyActions::approve()->after(fn () => $this->refreshFormData(['status'])),
             SurveyActions::reject()->after(fn () => $this->refreshFormData(['status'])),
+            SurveyActions::preview(),
             SurveyActions::results(),
             SurveyActions::renewPublicLink(),
             SurveyActions::open()->after(fn () => $this->refreshFormData(['status'])),

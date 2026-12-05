@@ -5,7 +5,7 @@ summary: Aprueba o rechaza las encuestas que los organizadores crean o cambian e
 category: content
 audience: panel
 order: 74
-keywords: [revisar, revisión, moderar, moderación, aprobar, rechazar, motivo del rechazo, pendientes de revisión, organizadores, encuestas de la web]
+keywords: [vista previa, revisar, revisión, moderar, moderación, aprobar, rechazar, motivo del rechazo, pendientes de revisión, organizadores, encuestas de la web]
 related: [surveys.panel.settings, surveys.panel.notifications, surveys.panel.overview]
 conditions:
   permissions:
@@ -20,7 +20,7 @@ Si los ajustes piden revisión, las encuestas que los organizadores escriben o c
 
 ## Aprobar o rechazar
 
-1. Abre la encuesta y lee sus preguntas.
+1. Abre la encuesta y lee sus preguntas. Con **Vista previa**, en la cabecera de su ficha, la recorres en otra pestaña tal como la verá quien responde, sin guardar nada.
 2. Pulsa **Aprobar** (en la ficha o en el menú **⋯** de la lista) si está bien. Si aún no se había enviado, sale ahora a su audiencia y sus días abierta cuentan desde este momento. Si ya estaba abierta, vuelve a admitir respuestas.
 3. Si hay que cambiar algo, pulsa **Rechazar** (en el mismo sitio), explica en **Motivo del rechazo** qué hay que corregir y confirma. Vuelve a quien la organiza, que recibe el motivo por correo.
 

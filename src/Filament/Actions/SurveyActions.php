@@ -46,6 +46,21 @@ final class SurveyActions
             ->url(static fn (SurveyModel $record): string => SurveyResource::getUrl('results', ['record' => $record]));
     }
 
+    /**
+     * The survey as whoever answers will see it, with what is saved, in a new tab: in any
+     * state, for whoever may see it here.
+     */
+    public static function preview(): Action
+    {
+        return Action::make('preview')
+            ->label(__('surveys::filament.actions.preview'))
+            ->tooltip(__('surveys::filament.actions.preview_help'))
+            ->icon('heroicon-o-eye')
+            ->color('gray')
+            ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('view', $record) === true)
+            ->url(static fn (SurveyModel $record): string => route('surveys.preview', $record->id), shouldOpenInNewTab: true);
+    }
+
     public static function open(): Action
     {
         return Action::make('open')

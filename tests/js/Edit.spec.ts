@@ -185,11 +185,38 @@ function props(
         submitUrl: '/encuestas/sv-1/editar',
         submitMethod: 'put',
         backUrl: '/encuestas/sujeto/example-thing/thing-1',
+        previewUrl: '/encuestas/sv-1/vista-previa',
         ...overrides,
     };
 }
 
 describe('Edit', () => {
+    it('opens the saved survey in a new tab and says when changes are not saved yet', async () => {
+        const wrapper = mount(Edit, { props: props() });
+        const link = wrapper.get('a[href="/encuestas/sv-1/vista-previa"]');
+
+        expect(link.attributes('target')).toBe('_blank');
+        expect(link.text()).toContain('Vista previa');
+        expect(wrapper.find('[data-testid="preview-unsaved"]').exists()).toBe(false);
+
+        await wrapper.find('#survey-title').setValue('Otro título');
+
+        expect(wrapper.get('[data-testid="preview-unsaved"]').text()).toBe(
+            'La vista previa muestra lo último guardado.'
+        );
+    });
+
+    it('offers no preview before a new survey is first saved', () => {
+        const wrapper = mount(Edit, {
+            props: props(
+                { previewUrl: null, submitMethod: 'post', submitUrl: '/nueva' },
+                { id: null }
+            ),
+        });
+
+        expect(wrapper.find('a[target="_blank"]').exists()).toBe(false);
+    });
+
     it('saves the edited survey with its definition', async () => {
         vi.mocked(router.put).mockClear();
         const wrapper = mount(Edit, { props: props() });

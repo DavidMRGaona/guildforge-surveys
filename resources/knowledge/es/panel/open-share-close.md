@@ -44,6 +44,10 @@ Con **Enlace público** activado, se puede responder sin cuenta desde un enlace 
 
 Mientras la encuesta admite respuestas, su ficha muestra el **Enlace para compartir** con **Copiar enlace**. Si el enlace ha llegado donde no debía, pulsa **Cambiar el enlace**, marca la casilla y confirma: el anterior deja de funcionar al momento, y las respuestas y los enlaces personales ya enviados se conservan.
 
+## Vista previa
+
+Antes de abrirla, pulsa **Vista previa** en la cabecera de su ficha. Se abre en otra pestaña tal como la verá quien responde, con lo último guardado: puedes recorrer sus secciones y saltos y pulsar **Enviar** para comprobar las respuestas (en un cuestionario ves también la nota). No se guarda nada, no cuenta como respuesta, no cambia su estado ni avisa a nadie. Funciona en cualquier estado, también abierta o cerrada.
+
 ## Abrir
 
 1. Revisa la encuesta y pulsa **Abrir**, en su ficha o en el menú **⋯** de la lista.

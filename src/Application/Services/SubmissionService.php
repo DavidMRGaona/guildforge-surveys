@@ -82,6 +82,28 @@ final readonly class SubmissionService
     }
 
     /**
+     * Checks answers as submit() would for the survey's preview, in whatever state it is, and
+     * keeps nothing: no response, no participation, no file, no lock and no change of state.
+     * Returns the score a quiz would get.
+     *
+     * @param  array<mixed>  $input
+     * @param  list<IncomingFile>  $files
+     *
+     * @throws InvalidSubmissionException
+     */
+    public function check(Survey $survey, array $input, array $files = []): ?QuizScore
+    {
+        [$input, , $fileErrors] = $this->acceptFiles($survey, $input, $files);
+        $submission = Submission::fromInput($survey->definition(), $input);
+        $errors = [...(new SubmissionValidator)->validate($survey->definition(), $submission), ...$fileErrors];
+        if ($errors !== []) {
+            throw InvalidSubmissionException::withErrors($errors);
+        }
+
+        return $survey->definition()->quiz instanceof QuizSettings ? (new QuizScorer)->score($survey->definition(), $submission) : null;
+    }
+
+    /**
      * @param  array<mixed>  $input
      * @param  list<IncomingFile>  $files
      *

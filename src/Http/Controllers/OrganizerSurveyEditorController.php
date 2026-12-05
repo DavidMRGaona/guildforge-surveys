@@ -96,6 +96,7 @@ final class OrganizerSurveyEditorController extends Controller
             'submitUrl' => route('surveys.manage.store', [$type, $subject, $kind]),
             'submitMethod' => 'post',
             'backUrl' => route('surveys.subject', [$type, $subject]),
+            'previewUrl' => null,
             'seo' => $this->seo->forPage(new SeoPageDTO(title: $heading, noindex: true))->toArray(),
         ]);
     }
@@ -169,6 +170,7 @@ final class OrganizerSurveyEditorController extends Controller
             'submitUrl' => route('surveys.manage.update', $found->id()->value),
             'submitMethod' => 'put',
             'backUrl' => route('surveys.subject', [$subject->sourceType, $subject->subjectId]),
+            'previewUrl' => route('surveys.preview', $found->id()->value),
             'seo' => $this->seo->forPage(new SeoPageDTO(title: $found->title(), noindex: true))->toArray(),
         ]);
     }
