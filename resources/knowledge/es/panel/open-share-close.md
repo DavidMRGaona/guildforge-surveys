@@ -5,7 +5,7 @@ summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enl
 category: content
 audience: panel
 order: 66
-keywords: [vista previa, probar encuesta, abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
