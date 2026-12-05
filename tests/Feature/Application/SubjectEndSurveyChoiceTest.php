@@ -20,6 +20,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Modules\Surveys\Application\DTOs\OrganizerSurveyInput;
+use Modules\Surveys\Application\Enums\SendOutcome;
 use Modules\Surveys\Application\Services\EndSurveyTemplateResolver;
 use Modules\Surveys\Application\Services\OrganizerSurveyService;
 use Modules\Surveys\Application\Services\SubjectCancelledService;
@@ -27,6 +28,7 @@ use Modules\Surveys\Application\Services\SubjectEndedService;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
 use Modules\Surveys\Domain\Enums\SurveyKind;
+use Modules\Surveys\Domain\Enums\SurveyStatus;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
@@ -308,16 +310,154 @@ final class SubjectEndSurveyChoiceTest extends ModuleTestCase
         $this->choose('draft:'.SurveyTemplateId::generate()->value);
     }
 
-    public function test_the_choice_is_locked_once_the_subject_ended(): void
+    public function test_after_the_end_another_template_replaces_an_untouched_end_survey(): void
     {
+        $this->offeredOnEnd();
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $offered = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertInstanceOf(Survey::class, $offered);
+
+        $choice = $this->forForm();
+        $this->assertFalse($choice->locked);
+        $this->assertNull($choice->lockedReason);
+        $this->assertSame('survey:'.$offered->id()->value, $choice->selected);
+
+        $this->assertSame(EndSurveyChoiceOutcome::Saved, $this->choose('template:'.$this->otherTemplate->id()->value));
+
+        $replacement = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertInstanceOf(Survey::class, $replacement);
+        $this->assertNotSame($offered->id()->value, $replacement->id()->value);
+        $this->assertSame($this->otherTemplate->id()->value, $replacement->templateId()?->value);
+        $this->assertSame('Torneo de ejemplo', $replacement->title());
+        // Offered like the one it replaces: ready to send, nothing scheduled, nobody told again
+        $this->assertFalse($replacement->isAwaitingSubjectEnd());
+        $this->assertEquals($this->now, $replacement->subjectEndedAt());
+        $this->assertNull($replacement->scheduledSendAt());
+        $this->assertSame(SurveyStatus::Draft, $replacement->status());
+        $this->assertSame(1, SurveyModel::query()->count());
+        $this->assertSame('survey:'.$replacement->id()->value, $this->forForm()->selected);
+    }
+
+    public function test_after_the_end_the_replacement_goes_out_when_the_replaced_one_would_have(): void
+    {
+        config()->set('modules.settings.surveys.subject_types', [
+            ExampleThingSource::TYPE => ['template_id' => $this->typeTemplate->id()->value, 'auto_send' => true, 'send_delay_hours' => 48],
+        ]);
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $scheduled = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertEquals($this->now->modify('+48 hours'), $scheduled?->scheduledSendAt());
+
+        $this->choose('template:'.$this->otherTemplate->id()->value);
+
+        $replacement = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertSame($this->otherTemplate->id()->value, $replacement?->templateId()?->value);
+        $this->assertEquals($this->now->modify('+48 hours'), $replacement->scheduledSendAt());
+    }
+
+    public function test_after_the_end_an_edited_end_survey_is_kept_as_a_draft_and_not_sent(): void
+    {
+        config()->set('modules.settings.surveys.subject_types', [
+            ExampleThingSource::TYPE => ['template_id' => $this->typeTemplate->id()->value, 'auto_send' => true, 'send_delay_hours' => 48],
+        ]);
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $edited = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertInstanceOf(Survey::class, $edited);
+        $edited->editDetails('Valoración de ejemplo, versión del club', null, false);
+        $this->surveys->save($edited);
+
+        $this->assertSame(EndSurveyChoiceOutcome::ReleasedAsDraft, $this->choose('template:'.$this->otherTemplate->id()->value));
+
+        $kept = $this->surveys->findOrFail($edited->id());
+        $this->assertNull($kept->subjectEndKey());
+        $this->assertNull($kept->scheduledSendAt());
+        $this->assertSame('Valoración de ejemplo, versión del club', $kept->title());
+        $this->assertSame($this->otherTemplate->id()->value, $this->surveys->findBySubjectEnd(self::KEY)?->templateId()?->value);
+    }
+
+    public function test_after_the_end_without_an_end_survey_a_template_prepares_it(): void
+    {
+        $this->choose('none');
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $this->assertSame(0, SurveyModel::query()->count());
+
+        $choice = $this->forForm();
+        $this->assertFalse($choice->locked);
+        $this->assertSame('none', $choice->selected);
+
+        $this->assertSame(EndSurveyChoiceOutcome::Saved, $this->choose('type-default'));
+
+        $prepared = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertInstanceOf(Survey::class, $prepared);
+        $this->assertSame($this->typeTemplate->id()->value, $prepared->templateId()?->value);
+        $this->assertFalse($prepared->isAwaitingSubjectEnd());
+        $this->assertNull($prepared->scheduledSendAt());
+        $this->assertSame(0, SubjectEndChoiceModel::query()->count());
+    }
+
+    public function test_after_the_end_none_drops_an_untouched_end_survey(): void
+    {
+        $this->offeredOnEnd();
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+
+        $this->assertSame(EndSurveyChoiceOutcome::Saved, $this->choose('none'));
+
+        $this->assertSame(0, SurveyModel::query()->count());
+        $this->assertSame('none', $this->forForm()->selected);
+    }
+
+    public function test_after_the_end_a_draft_of_the_subject_becomes_its_end_survey(): void
+    {
+        $this->offeredOnEnd();
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $draft = $this->app->make(OrganizerSurveyService::class)->create(ExampleThingSource::TYPE, 'thing-1', $this->organizer->id, SurveyKind::Form, $this->ownInput());
+
+        $this->assertSame(EndSurveyChoiceOutcome::Saved, $this->choose('draft:'.$draft->id()->value));
+
+        $promoted = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertSame($draft->id()->value, $promoted?->id()->value);
+        $this->assertFalse($promoted->isAwaitingSubjectEnd());
+        $this->assertEquals($this->now, $promoted->subjectEndedAt());
+        $this->assertSame(1, SurveyModel::query()->count());
+    }
+
+    public function test_after_the_end_a_survey_of_its_own_is_no_longer_offered(): void
+    {
+        $this->offeredOnEnd();
+        $this->end();
         ExampleThingSource::$status = SurveySubjectStatus::Ended;
 
         $choice = $this->forForm();
 
+        $this->assertNotContains('own', array_keys($this->labels($choice->options)));
+        $this->assertNull($choice->ownValue);
+        $this->assertSame([], $choice->baseTemplates);
+        $this->expectException(InvalidArgumentException::class);
+        $this->choose('own', 'template:'.$this->otherTemplate->id()->value);
+    }
+
+    public function test_the_choice_is_locked_while_the_end_survey_waits_for_review(): void
+    {
+        config()->set('modules.settings.surveys.review_required', true);
+        $this->offeredOnEnd();
+        $this->end();
+        ExampleThingSource::$status = SurveySubjectStatus::Ended;
+        $survey = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertInstanceOf(Survey::class, $survey);
+        $survey->markUnreviewedChanges($this->organizer->id);
+        $this->surveys->save($survey);
+        $this->assertSame(SendOutcome::SentForReview, $this->app->make(OrganizerSurveyService::class)->send($survey->id(), $this->organizer->id));
+
+        $choice = $this->forForm();
+
         $this->assertTrue($choice->locked);
-        $this->assertSame(__('surveys::messages.end_choice.locked.ended'), $choice->lockedReason);
-        $this->assertSame(EndSurveyChoiceOutcome::Locked, $this->choose('none'));
-        $this->assertSame(0, SubjectEndChoiceModel::query()->count());
+        $this->assertSame(__('surveys::messages.end_choice.locked.sent'), $choice->lockedReason);
+        $this->assertSame(EndSurveyChoiceOutcome::Locked, $this->choose('template:'.$this->otherTemplate->id()->value));
     }
 
     public function test_the_choice_is_locked_once_the_survey_went_out(): void
@@ -416,6 +556,16 @@ final class SubjectEndSurveyChoiceTest extends ModuleTestCase
     private function choose(string $value, ?string $base = null, ?string $userId = null): EndSurveyChoiceOutcome
     {
         return $this->choice->choose(ExampleThingSource::TYPE, 'thing-1', new EndSurveySelection($value, $base), $userId ?? $this->organizer->id);
+    }
+
+    /**
+     * The type offers its end survey to the organizers instead of sending it by itself.
+     */
+    private function offeredOnEnd(): void
+    {
+        config()->set('modules.settings.surveys.subject_types', [
+            ExampleThingSource::TYPE => ['template_id' => $this->typeTemplate->id()->value, 'auto_send' => false, 'send_delay_hours' => 0],
+        ]);
     }
 
     private function end(): void

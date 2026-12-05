@@ -15,6 +15,7 @@ const props = defineProps<ManageSubjectProps>();
 const { t } = useI18n();
 
 const preparing = ref(false);
+const prepareTemplate = ref<string | null>(props.prepareTemplates?.[0]?.value ?? null);
 
 const copySource = ref<string | null>(props.copy?.surveys[0]?.value ?? null);
 const copying = ref(false);
@@ -79,7 +80,9 @@ function prepare(): void {
 
     router.post(
         props.prepareUrl,
-        {},
+        props.prepareTemplates !== null && prepareTemplate.value !== null
+            ? { template: prepareTemplate.value }
+            : {},
         {
             onStart: () => {
                 preparing.value = true;
@@ -193,6 +196,21 @@ function prepare(): void {
                             : t('surveys.manage.prepare_description')
                     }}
                 </p>
+                <div v-if="props.prepareTemplates" class="min-w-0 pt-3">
+                    <label
+                        for="prepare-template"
+                        class="block text-sm font-medium text-base-primary"
+                    >
+                        {{ t('surveys.manage.prepare_template') }}
+                    </label>
+                    <FormSelect
+                        id="prepare-template"
+                        class="mt-1"
+                        :model-value="prepareTemplate"
+                        :options="props.prepareTemplates"
+                        @update:model-value="prepareTemplate = text($event)"
+                    />
+                </div>
             </div>
             <BaseButton class="w-full shrink-0 sm:w-auto" :loading="preparing" @click="prepare">
                 {{ t('surveys.manage.prepare') }}

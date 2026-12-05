@@ -14,6 +14,7 @@ function props(overrides: Partial<ManageSubjectProps> = {}): ManageSubjectProps 
         },
         surveys: [],
         prepareUrl: null,
+        prepareTemplates: null,
         createUrls: null,
         endChoice: null,
         copy: null,
@@ -164,6 +165,42 @@ describe('Subject', () => {
         });
 
         expect(wrapper.text()).toContain('Ya ha terminado');
+    });
+
+    it('after the end prepares the survey from the template picked', async () => {
+        vi.mocked(router.post).mockClear();
+        const wrapper = mount(Subject, {
+            props: props({
+                subject: { ...props().subject, status: 'ended' },
+                prepareUrl: '/encuestas/sujeto/example-thing/thing-1/preparar',
+                prepareTemplates: [
+                    { value: 'type-default', label: 'Plantilla del tipo: «Valoración»' },
+                    { value: 'template:2', label: 'Quedada de ejemplo' },
+                ],
+            }),
+        });
+
+        expect(wrapper.find('label[for="prepare-template"]').text()).toBe('Plantilla');
+        expect(wrapper.text()).toContain('elige la plantilla');
+
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'Preparar encuesta')
+            ?.trigger('click');
+
+        expect(router.post).toHaveBeenCalledWith(
+            '/encuestas/sujeto/example-thing/thing-1/preparar',
+            { template: 'type-default' },
+            expect.any(Object)
+        );
+    });
+
+    it('asks no template before the end', () => {
+        const wrapper = mount(Subject, {
+            props: props({ prepareUrl: '/encuestas/sujeto/example-thing/thing-1/preparar' }),
+        });
+
+        expect(wrapper.find('label[for="prepare-template"]').exists()).toBe(false);
     });
 
     it('tells a cancelled subject will have no survey', () => {

@@ -29,7 +29,9 @@ Quien organiza la actividad y quien tiene **Gestionar encuestas, plantillas y aj
 
 ## Cuándo deja de poder cambiarse
 
-Se puede cambiar mientras la actividad no haya terminado. Cuando ha terminado, se ha cancelado o su encuesta ya ha salido, el campo se muestra bloqueado con el motivo y con **Ver la encuesta**.
+Se puede cambiar hasta que su encuesta sale (se envía, o se manda a revisión), también después de que la actividad haya terminado. Cuando se ha cancelado o su encuesta ya ha salido, el campo se muestra bloqueado con el motivo y con **Ver la encuesta**.
+
+Después del final, lo que eliges se aplica al guardar: una plantilla prepara ya la encuesta, un borrador pasa a ser la encuesta al terminar y **Ninguna** la quita. La nueva sale cuando habría salido la que sustituye (a su hora programada, o lista para enviar con un clic). Si la actividad terminó sin encuesta, elegir una plantilla la prepara lista para enviar. **Una encuesta propia** ya no se ofrece: sería lo mismo que elegir su plantilla. Así puedes corregir, por ejemplo, una quedada mensual cuya encuesta salió de la plantilla genérica: con la plantilla de siempre, **Tendencias** la compara con las de los meses anteriores.
 
 Si sustituyes una encuesta ya preparada, se borra si estaba tal cual la plantilla, y se queda como borrador de la actividad si la habías cambiado: no se pierde nada.
 

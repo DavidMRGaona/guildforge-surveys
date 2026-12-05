@@ -198,7 +198,8 @@ export default {
             prepare_description:
                 'Parte de la plantilla de la organización. Puedes cambiarla y elegir si se envía sola al terminar.',
             prepare_ended_description:
-                'Ya ha terminado: prepara su encuesta desde la plantilla de la organización y envíala cuando quieras.',
+                'Ya ha terminado: elige la plantilla de la que parte su encuesta, prepárala y envíala cuando quieras.',
+            prepare_template: 'Plantilla',
             prepare: 'Preparar encuesta',
             cancelled_notice: 'Se ha cancelado, así que no tendrá encuesta al terminar.',
             scheduled_at: 'Se enviará el {date}',
