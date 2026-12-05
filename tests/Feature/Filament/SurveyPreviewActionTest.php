@@ -54,13 +54,16 @@ final class SurveyPreviewActionTest extends ModuleTestCase
             ->assertActionShouldOpenUrlInNewTab('preview');
     }
 
-    public function test_an_open_survey_has_it_too(): void
+    public function test_an_open_survey_has_it_too_in_the_menu(): void
     {
         $survey = $this->survey(open: true);
         $this->actingAs($this->userWith(['admin.access', 'surveys:surveys.manage']));
 
         Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
-            ->assertActionVisible('preview');
+            ->assertActionHidden('preview')
+            ->assertActionVisible('preview_more')
+            ->assertActionHasUrl('preview_more', route('surveys.preview', $survey->id()->value))
+            ->assertActionShouldOpenUrlInNewTab('preview_more');
     }
 
     public function test_the_read_only_page_has_it_for_moderation_and_results(): void
