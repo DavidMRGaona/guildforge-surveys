@@ -159,6 +159,19 @@ final class OrganizerPrepareTest extends ModuleTestCase
             ->assertSessionHas('success', __('surveys::messages.manage.prepared'));
     }
 
+    public function test_preparing_from_a_template_when_the_choice_is_locked_says_why(): void
+    {
+        $other = $this->otherTemplate();
+        ExampleThingSource::$status = SurveySubjectStatus::Cancelled;
+
+        $this->actingAs($this->organizer)
+            ->post(route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']), ['template' => 'template:'.$other->id()->value])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('error', __('surveys::messages.end_choice.locked.cancelled'));
+
+        $this->assertSame(0, SurveyModel::query()->count());
+    }
+
     public function test_after_the_end_a_template_not_offered_is_refused(): void
     {
         ExampleThingSource::$status = SurveySubjectStatus::Ended;

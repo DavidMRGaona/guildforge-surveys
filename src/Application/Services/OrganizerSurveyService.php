@@ -9,6 +9,7 @@ use App\Application\Surveys\Enums\SurveySubjectStatus;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use DateTimeImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -319,7 +320,7 @@ final readonly class OrganizerSurveyService
     /**
      * Sends a scheduled survey whose time has come, on nobody's behalf: changed content goes to
      * review in the name of whoever changed it. Null when there was nothing to send any more
-     * (sent, dismissed or moved meanwhile).
+     * (sent, dismissed, moved or deleted meanwhile: an end survey replaced after the end, say).
      *
      * @throws InvalidSurveyStateException
      */
@@ -328,7 +329,12 @@ final readonly class OrganizerSurveyService
         $now ??= now()->toDateTimeImmutable();
 
         [$outcome, $survey] = DB::transaction(function () use ($id, $now): array {
-            $survey = $this->surveys->findForUpdate($id);
+            try {
+                $survey = $this->surveys->findForUpdate($id);
+            } catch (ModelNotFoundException) {
+                return [null, null];
+            }
+
             if (! $survey->isDueForSending($now)) {
                 return [null, $survey];
             }
@@ -336,7 +342,7 @@ final readonly class OrganizerSurveyService
             return [$this->sendLocked($survey, $survey->lastChangedBy() ?? $survey->createdBy() ?? '', $now), $survey];
         });
 
-        if ($outcome === SendOutcome::SentForReview) {
+        if ($outcome === SendOutcome::SentForReview && $survey instanceof Survey) {
             $this->reviewNotifier->submittedForReview($survey);
         }
 

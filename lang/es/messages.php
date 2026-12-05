@@ -122,6 +122,7 @@ return [
         'none' => 'Ninguna',
         'locked' => [
             'sent' => 'La encuesta ya ha salido, así que no se puede cambiar.',
+            'unavailable' => 'Ya ha terminado y ahora no admite encuestas, así que la encuesta al terminar no se puede cambiar.',
             'cancelled' => 'Se ha cancelado, así que no tendrá encuesta al terminar.',
         ],
     ],

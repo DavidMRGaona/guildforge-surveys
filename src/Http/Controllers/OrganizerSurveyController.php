@@ -119,8 +119,15 @@ final class OrganizerSurveyController extends Controller
         abort_unless($source->canManage($userId, $subject), 403);
 
         $offered = $found->status === SurveySubjectStatus::Ended ? $this->prepareTemplates($type, $subject, $userId) : null;
+        if ($offered === null) {
+            // Locked, or nothing to pick from: say why instead of refusing the value
+            $choice = $this->endChoice->forForm($type, $subject, $userId, SurveySurface::Web);
+
+            return back()->with('error', $choice->lockedReason ?? __('surveys::messages.manage.prepare_unavailable.no_template'));
+        }
+
         $data = $request->validate([
-            'template' => ['required', 'string', Rule::in(array_column($offered ?? [], 'value'))],
+            'template' => ['required', 'string', Rule::in(array_column($offered, 'value'))],
         ]);
 
         try {

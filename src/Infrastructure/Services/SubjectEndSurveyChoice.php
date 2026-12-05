@@ -421,13 +421,15 @@ final readonly class SubjectEndSurveyChoice implements SubjectEndSurveyChoiceInt
 
     /**
      * Locked once the end survey went out (opened, or sent to a moderator) or the subject was
-     * cancelled; an ended subject can still change a survey nobody received.
+     * cancelled; an ended subject can still change a survey nobody received, while its module
+     * still offers it (nothing could be prepared about it otherwise).
      */
     private function lockedReason(?SurveySubjectDTO $subject, ?Survey $endSurvey): ?string
     {
         return match (true) {
             $subject?->status === SurveySubjectStatus::Cancelled => (string) __('surveys::messages.end_choice.locked.cancelled'),
             $endSurvey instanceof Survey && ! $this->notSentYet($endSurvey) => (string) __('surveys::messages.end_choice.locked.sent'),
+            ! $subject instanceof SurveySubjectDTO && $this->hasEnded(null, $endSurvey) => (string) __('surveys::messages.end_choice.locked.unavailable'),
             default => null,
         };
     }

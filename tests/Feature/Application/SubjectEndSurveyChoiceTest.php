@@ -441,6 +441,23 @@ final class SubjectEndSurveyChoiceTest extends ModuleTestCase
         $this->choose('own', 'template:'.$this->otherTemplate->id()->value);
     }
 
+    public function test_an_ended_subject_its_module_no_longer_offers_keeps_its_end_survey(): void
+    {
+        $this->offeredOnEnd();
+        $this->end();
+        $offered = $this->surveys->findBySubjectEnd(self::KEY);
+        $this->assertInstanceOf(Survey::class, $offered);
+        ExampleThingSource::$offered = false;
+
+        $choice = $this->forForm(SurveySurface::Panel, $this->userWith('surveys:surveys.manage'));
+
+        $this->assertTrue($choice->locked);
+        $this->assertSame(__('surveys::messages.end_choice.locked.unavailable'), $choice->lockedReason);
+        $this->assertSame(EndSurveyChoiceOutcome::Locked, $this->choose('none', userId: $this->userWith('surveys:surveys.manage')->id));
+        $this->assertSame($offered->id()->value, $this->surveys->findBySubjectEnd(self::KEY)?->id()->value);
+        $this->assertSame(0, SubjectEndChoiceModel::query()->count());
+    }
+
     public function test_the_choice_is_locked_while_the_end_survey_waits_for_review(): void
     {
         config()->set('modules.settings.surveys.review_required', true);
