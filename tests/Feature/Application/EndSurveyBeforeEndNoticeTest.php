@@ -12,7 +12,10 @@ use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use App\Domain\Surveys\Events\SurveySubjectEnded;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Events\CallQueuedListener;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Modules\Surveys\Application\DTOs\OrganizerSurveyInput;
 use Modules\Surveys\Application\Services\OrganizerSurveyService;
 use Modules\Surveys\Domain\Entities\Survey;
@@ -25,6 +28,7 @@ use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Modules\Surveys\Domain\ValueObjects\SurveyTemplateId;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\PendingSubjectEndModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Services\SubjectEndSurveyChoice;
 use Modules\Surveys\Listeners\OfferSurveyWhenSubjectEnds;
@@ -196,6 +200,37 @@ final class EndSurveyBeforeEndNoticeTest extends ModuleTestCase
         $this->assertSame(1, SurveyModel::query()->count());
     }
 
+    public function test_announcing_the_end_marks_it_pending_before_its_notice_is_queued(): void
+    {
+        Queue::fake();
+        $pending = $this->app->make(PendingSubjectEndRepositoryInterface::class);
+        $pending->forget(ExampleThingSource::TYPE, 'thing-1');
+
+        event($this->endEvent());
+
+        $this->assertTrue($pending->isPending(ExampleThingSource::TYPE, 'thing-1', now()->toDateTimeImmutable()));
+        Queue::assertPushed(CallQueuedListener::class, static fn (CallQueuedListener $job): bool => $job->class === OfferSurveyWhenSubjectEnds::class);
+        Queue::assertNotPushed(CallQueuedListener::class, static fn (CallQueuedListener $job): bool => $job->class === RememberPendingSubjectEnd::class);
+    }
+
+    public function test_a_pending_end_counts_until_a_day_has_gone_by(): void
+    {
+        $pending = $this->app->make(PendingSubjectEndRepositoryInterface::class);
+
+        $this->assertTrue($pending->isPending(ExampleThingSource::TYPE, 'thing-1', $this->endedAt->modify('+24 hours -1 second')));
+        $this->assertFalse($pending->isPending(ExampleThingSource::TYPE, 'thing-1', $this->endedAt->modify('+24 hours')));
+    }
+
+    public function test_marking_another_end_drops_the_marks_whose_notice_never_came(): void
+    {
+        $pending = $this->app->make(PendingSubjectEndRepositoryInterface::class);
+
+        $pending->remember(ExampleThingSource::TYPE, 'thing-3', $this->endedAt->modify('+25 hours'));
+
+        $this->assertSame(1, PendingSubjectEndModel::query()->count());
+        $this->assertSame('thing-3', PendingSubjectEndModel::query()->value('subject_id'));
+    }
+
     public function test_a_pending_end_no_longer_counts_after_a_day(): void
     {
         // The notice never came (its job failed for good): the subject ended, as before
@@ -270,9 +305,13 @@ final class EndSurveyBeforeEndNoticeTest extends ModuleTestCase
             }
         });
 
+        $log = Log::spy();
+
         event($this->endEvent());
 
         $this->assertSame(1, SurveyModel::query()->count());
+        $log->shouldHaveReceived('warning')->once()->withArgs(static fn (string $message, array $context): bool => str_contains($message, 'pending')
+            && $context === ['source_type' => ExampleThingSource::TYPE, 'subject_id' => 'thing-1', 'exception' => RuntimeException::class]);
     }
 
     private function endEvent(): SurveySubjectEnded
