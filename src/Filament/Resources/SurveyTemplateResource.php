@@ -39,6 +39,8 @@ final class SurveyTemplateResource extends BaseResource
 
     protected static ?int $navigationSort = 1;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     /**
      * The filter value for templates meant for anything: never a kind of subject, which is kebab-case.
      */
