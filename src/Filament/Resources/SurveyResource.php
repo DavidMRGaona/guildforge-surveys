@@ -28,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
 use Modules\Surveys\Domain\Enums\AudienceType;
 use Modules\Surveys\Domain\Enums\PublicLinkMode;
@@ -53,6 +54,8 @@ final class SurveyResource extends BaseResource
 
     protected static ?int $navigationSort = 20;
 
+    protected static ?string $recordTitleAttribute = 'title';
+
     public static function getNavigationGroup(): string
     {
         return PanelNavigationGroup::Communication->getLabel();
@@ -71,6 +74,20 @@ final class SurveyResource extends BaseResource
     public static function getPluralModelLabel(): string
     {
         return __('surveys::filament.survey.plural_label');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        if (! $record instanceof SurveyModel) {
+            return [];
+        }
+
+        return [
+            __('surveys::filament.survey.fields.status') => self::statusOptions()[$record->status] ?? $record->status,
+        ];
     }
 
     public static function form(Schema $schema): Schema
