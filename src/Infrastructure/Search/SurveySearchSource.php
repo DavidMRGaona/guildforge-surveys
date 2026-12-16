@@ -11,21 +11,35 @@ use App\Domain\Search\Enums\SearchAudience;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Modules\Surveys\Domain\Enums\AudienceType;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\AnswerableSurveys;
 
 /**
- * The open surveys sent to accounts, found only by whoever may answer them. Each survey has its
- * own audience (everybody, members, some roles, the people of a subject), fixed when it opens, so
- * the stored document only says «signed in» and every result is checked again with the person
- * searching, by the rule of the answering page (AnswerableSurveys). Surveys answered only through
- * a guest's link or the public link are never indexed, and the link itself never reaches the index.
+ * The open general surveys sent to accounts, found only by whoever may answer them. Only the
+ * audiences the search itself knows are indexed: every account (stored for signed-in visitors)
+ * and association members (stored for members). A survey of some roles or of a subject is never
+ * indexed: the search counts its matches before the results of a page are checked, so a stored
+ * document would tell others such a survey exists and which words it holds.
+ *
+ * Every result is then checked again with the person searching, by the rule of the answering page
+ * (AnswerableSurveys): the audience is fixed when the survey opens, and each account answers it
+ * once. Surveys answered only through a guest's link or the public link are never indexed, and
+ * the link itself never reaches the index.
  *
  * Only the title and the description: never the questions, the options or any answer.
  */
 final readonly class SurveySearchSource implements ChecksSearchHits, IndexedSearchSourceInterface
 {
     public const string TYPE = 'surveys.surveys';
+
+    /**
+     * The audiences a survey is searchable with, and the search audience each is stored for.
+     */
+    private const array AUDIENCES = [
+        AudienceType::AllUsers->value => SearchAudience::Authenticated,
+        AudienceType::AssociationMembers->value => SearchAudience::Members,
+    ];
 
     public function __construct(private AnswerableSurveys $answerable) {}
 
@@ -89,6 +103,7 @@ final readonly class SurveySearchSource implements ChecksSearchHits, IndexedSear
         }
 
         $visible = $this->answerable->pendingFor((string) $user->getAuthIdentifier(), now()->toDateTimeImmutable())
+            ->whereIn('audience_type', array_keys(self::AUDIENCES))
             ->whereKey($uuids)
             ->pluck('id')
             ->all();
@@ -101,7 +116,8 @@ final readonly class SurveySearchSource implements ChecksSearchHits, IndexedSear
      */
     private function listed(): Builder
     {
-        return $this->answerable->sentToAccounts(now()->toDateTimeImmutable());
+        return $this->answerable->sentToAccounts(now()->toDateTimeImmutable())
+            ->whereIn('audience_type', array_keys(self::AUDIENCES));
     }
 
     private function toDocument(SurveyModel $survey): SearchDocumentDTO
@@ -115,7 +131,8 @@ final readonly class SurveySearchSource implements ChecksSearchHits, IndexedSear
             // checked results leave it out from that moment anyway
             endsAt: $survey->closes_at?->toDateTimeImmutable(),
             publishedAt: $survey->opens_at?->toDateTimeImmutable(),
-            audience: SearchAudience::Authenticated,
+            // listed() reads only these audiences; anything else would fall back to the narrowest one
+            audience: self::AUDIENCES[$survey->audience_type] ?? SearchAudience::Members,
         );
     }
 

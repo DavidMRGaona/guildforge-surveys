@@ -547,7 +547,8 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * The site search finds the open surveys whoever searches may answer with their account.
+     * The site search finds the open general surveys (every account or association members) whoever
+     * searches may answer with their account.
      *
      * @return array<class-string<IndexedSearchSourceInterface>>
      */

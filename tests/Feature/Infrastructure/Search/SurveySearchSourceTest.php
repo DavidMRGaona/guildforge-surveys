@@ -9,6 +9,7 @@ use App\Application\Surveys\DTOs\SurveyAudienceDTO;
 use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use App\Domain\Search\Enums\SearchAudience;
+use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Search\Persistence\Eloquent\Models\SearchDocumentModel;
 use DateTimeImmutable;
@@ -29,8 +30,10 @@ use Modules\Surveys\Tests\Support\ExampleThingSource;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * Surveys in the site search: the open ones, found only by whoever may answer them with their
- * account. The test queue is "sync", so the after-commit refresh runs inside the test.
+ * Surveys in the site search: the open general surveys (every account, or association members),
+ * found only by whoever may answer them with their account. Surveys of some roles or of a subject
+ * are never indexed: the search counts would tell others they exist. The test queue is "sync", so
+ * the after-commit refresh runs inside the test.
  */
 final class SurveySearchSourceTest extends ModuleTestCase
 {
@@ -46,6 +49,8 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     private UserModel $player;
 
+    private UserModel $member;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -57,6 +62,8 @@ final class SurveySearchSourceTest extends ModuleTestCase
         $this->lifecycle = $this->app->make(SurveyLifecycleService::class);
         $this->surveys = $this->app->make(SurveyRepositoryInterface::class);
         $this->player = UserModel::factory()->create();
+        $this->member = UserModel::factory()->create();
+        $this->member->roles()->attach(RoleModel::query()->where('name', 'socio')->value('id'));
     }
 
     public function test_the_registry_offers_surveys_with_their_labels(): void
@@ -73,16 +80,16 @@ final class SurveySearchSourceTest extends ModuleTestCase
         $this->assertNull($this->source->pastLabel());
     }
 
-    public function test_an_open_survey_has_its_title_and_description_and_never_its_questions(): void
+    public function test_a_survey_for_every_account_has_its_title_and_description_and_never_its_questions(): void
     {
-        $id = $this->openSubjectSurvey('Valora la partida', [$this->player->id], description: "Cuéntanos qué tal\n\n  fue la tarde ");
+        $id = $this->open('Valora el año', description: "Cuéntanos qué tal\n\n  fue el año ");
 
         $document = $this->source->document($id->value);
 
         $this->assertNotNull($document);
         $this->assertSame($id->value, $document->id);
-        $this->assertSame('Valora la partida', $document->title);
-        $this->assertSame('Cuéntanos qué tal fue la tarde', $document->body);
+        $this->assertSame('Valora el año', $document->title);
+        $this->assertSame('Cuéntanos qué tal fue el año', $document->body);
         $this->assertSame(route('surveys.respond', $id->value, false), $document->url);
         $this->assertSame(SearchAudience::Authenticated, $document->audience);
         $this->assertNull($document->meta);
@@ -91,9 +98,16 @@ final class SurveySearchSourceTest extends ModuleTestCase
         $this->assertStringNotContainsString('Muy bien', $document->title.$document->body);
     }
 
+    public function test_a_survey_for_association_members_is_stored_for_members(): void
+    {
+        $id = $this->open('Asamblea', AudienceType::AssociationMembers);
+
+        $this->assertSame(SearchAudience::Members, $this->source->document($id->value)?->audience);
+    }
+
     public function test_the_closing_date_ends_it_and_the_opening_date_publishes_it(): void
     {
-        $id = $this->openSubjectSurvey('Con fecha', [$this->player->id]);
+        $id = $this->open('Con fecha');
         $survey = $this->surveys->findOrFail($id);
 
         $document = $this->source->document($id->value);
@@ -107,12 +121,12 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_surveys_that_do_not_take_responses_have_no_document(): void
     {
-        $draft = $this->generalSurvey('Borrador');
-        $closed = $this->openSubjectSurvey('Cerrada', [$this->player->id]);
+        $draft = $this->draft('Borrador');
+        $closed = $this->open('Cerrada');
         $this->lifecycle->close($closed);
-        $pending = $this->openSubjectSurvey('En revisión', [$this->player->id]);
+        $pending = $this->open('En revisión');
         $this->changeStatus($pending, SurveyStatus::PendingReview);
-        $late = $this->openSubjectSurvey('Fuera de plazo', [$this->player->id]);
+        $late = $this->open('Fuera de plazo');
         $this->travelTo(now()->addDays(8));
 
         foreach ([$draft, $closed, $pending, $late] as $id) {
@@ -121,23 +135,42 @@ final class SurveySearchSourceTest extends ModuleTestCase
         $this->assertSame([], $this->listedIds());
     }
 
+    public function test_surveys_of_some_roles_or_of_a_subject_are_never_indexed(): void
+    {
+        $role = RoleModel::query()->create(['name' => 'junta', 'display_name' => 'Junta']);
+        $this->player->roles()->attach($role->id);
+        $roles = $this->open('Para la junta', AudienceType::Roles, roles: ['junta']);
+        $subject = $this->openSubjectSurvey('De una partida', [$this->player->id]);
+
+        foreach ([$roles, $subject] as $id) {
+            $this->assertNull($this->source->document($id->value));
+            // Not even when the person may answer it, should a stale or forged id come along
+            $this->assertSame([], $this->source->visibleSearchHits([$id->value], $this->player));
+        }
+        $this->assertSame([], $this->listedIds());
+        $this->assertSame([], $this->storedIds());
+    }
+
     public function test_a_survey_answered_only_through_links_has_no_document(): void
     {
         $guests = $this->openSubjectSurvey('Solo invitaciones', [], guests: [new SurveyGuestDTO('guest-1', 'Invitada', 'invitada@example.com')]);
-        $public = $this->openGeneralSurvey('Solo enlace', AudienceType::Roles, roles: ['nobody_has_this_role'], publicLink: true);
+        // A members' survey nobody holds: only its public link answers it
+        RoleModel::query()->where('name', 'socio')->firstOrFail()->users()->detach();
+        $public = $this->open('Solo enlace', AudienceType::AssociationMembers, publicLink: true);
 
         $this->assertNull($this->source->document($guests->value));
         $this->assertNull($this->source->document($public->value));
         $this->assertSame([], $this->listedIds());
     }
 
-    public function test_every_open_survey_sent_to_accounts_is_listed(): void
+    public function test_every_open_general_survey_sent_to_accounts_is_listed(): void
     {
-        $subject = $this->openSubjectSurvey('De una ficha', [$this->player->id]);
-        $general = $this->openGeneralSurvey('Para todos', AudienceType::AllUsers);
-        $this->generalSurvey('Borrador');
+        $everybody = $this->open('Para todos');
+        $members = $this->open('Para socios', AudienceType::AssociationMembers);
+        $this->draft('Borrador');
+        $this->openSubjectSurvey('De una partida', [$this->player->id]);
 
-        $this->assertEqualsCanonicalizing([$subject->value, $general->value], $this->listedIds());
+        $this->assertEqualsCanonicalizing([$everybody->value, $members->value], $this->listedIds());
     }
 
     public function test_ids_that_are_not_uuids_or_unknown_have_no_document(): void
@@ -148,7 +181,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_opening_a_survey_stores_its_document(): void
     {
-        $id = $this->openSubjectSurvey('Recién abierta', [$this->player->id]);
+        $id = $this->open('Recién abierta');
 
         $this->assertSame([$id->value], $this->storedIds());
         $this->assertSame('Recién abierta', SearchDocumentModel::query()->where('type', 'surveys.surveys')->value('title'));
@@ -156,7 +189,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_closing_a_survey_forgets_its_document(): void
     {
-        $id = $this->openSubjectSurvey('Se cierra', [$this->player->id]);
+        $id = $this->open('Se cierra');
 
         $this->lifecycle->close($id);
 
@@ -165,7 +198,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_a_survey_waiting_for_review_leaves_the_index_and_comes_back_when_open_again(): void
     {
-        $id = $this->openSubjectSurvey('En revisión', [$this->player->id]);
+        $id = $this->open('En revisión');
 
         $this->changeStatus($id, SurveyStatus::PendingReview);
         $this->assertSame([], $this->storedIds());
@@ -176,7 +209,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_editing_the_title_rewrites_its_document(): void
     {
-        $id = $this->openSubjectSurvey('Título viejo', [$this->player->id]);
+        $id = $this->open('Título viejo');
         $survey = $this->surveys->findOrFail($id);
 
         $survey->editDetails('Título nuevo', 'Otra descripción', hasResponses: false);
@@ -189,7 +222,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_deleting_a_survey_forgets_its_document(): void
     {
-        $id = $this->openSubjectSurvey('Se borra', [$this->player->id]);
+        $id = $this->open('Se borra');
 
         $this->surveys->delete($id);
 
@@ -198,14 +231,14 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_only_whoever_may_answer_finds_it(): void
     {
-        $mine = $this->openSubjectSurvey('Mía', [$this->player->id]);
-        $others = $this->openSubjectSurvey('Ajena', [UserModel::factory()->create()->id]);
-        $general = $this->openGeneralSurvey('Para todos', AudienceType::AllUsers);
+        $everybody = $this->open('Para todos');
+        $members = $this->open('Para socios', AudienceType::AssociationMembers);
         $latecomer = UserModel::factory()->create();
 
-        $ids = [$mine->value, $others->value, $general->value];
+        $ids = [$everybody->value, $members->value];
 
-        $this->assertEqualsCanonicalizing([$mine->value, $general->value], $this->source->visibleSearchHits($ids, $this->player));
+        $this->assertSame([$everybody->value], $this->source->visibleSearchHits($ids, $this->player));
+        $this->assertEqualsCanonicalizing($ids, $this->source->visibleSearchHits($ids, $this->member));
         // The audience is fixed when the survey opens: an account created later is not part of it
         $this->assertSame([], $this->source->visibleSearchHits($ids, $latecomer));
         $this->assertSame([], $this->source->visibleSearchHits($ids, null));
@@ -213,10 +246,10 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_surveys_that_stopped_taking_responses_are_taken_away(): void
     {
-        $closed = $this->openSubjectSurvey('Cerrada', [$this->player->id]);
-        $pending = $this->openSubjectSurvey('En revisión', [$this->player->id]);
-        $open = $this->openSubjectSurvey('Abierta', [$this->player->id], closesAt: now()->addDays(30)->toDateTimeImmutable());
-        $late = $this->openSubjectSurvey('Fuera de plazo', [$this->player->id]);
+        $closed = $this->open('Cerrada');
+        $pending = $this->open('En revisión');
+        $open = $this->open('Abierta', closesAt: now()->addDays(30)->toDateTimeImmutable());
+        $late = $this->open('Fuera de plazo');
         // Changed behind the index's back, as a stale document would find them
         SurveyModel::query()->whereKey($closed->value)->update(['status' => SurveyStatus::Closed->value]);
         SurveyModel::query()->whereKey($pending->value)->update(['status' => SurveyStatus::PendingReview->value]);
@@ -229,20 +262,19 @@ final class SurveySearchSourceTest extends ModuleTestCase
 
     public function test_a_survey_already_answered_is_no_longer_found_by_whoever_answered_it(): void
     {
-        $other = UserModel::factory()->create();
-        $id = $this->openSubjectSurvey('Respondida', [$this->player->id, $other->id]);
+        $id = $this->open('Respondida');
 
         $this->app->make(SubmissionService::class)->submit($id, Respondent::account($this->player->id), ['q-1' => 'o-1']);
 
         $this->assertSame([], $this->source->visibleSearchHits([$id->value], $this->player));
         // The document stays for whoever still has to answer it
-        $this->assertSame([$id->value], $this->source->visibleSearchHits([$id->value], $other));
+        $this->assertSame([$id->value], $this->source->visibleSearchHits([$id->value], $this->member));
         $this->assertSame([$id->value], $this->storedIds());
     }
 
     public function test_the_site_search_shows_it_only_to_whoever_may_answer(): void
     {
-        $this->openSubjectSurvey('Valoración de dragones', [$this->player->id]);
+        $this->open('Valoración de dragones');
         $query = route('search.suggestions', ['q' => 'dragones']);
 
         $this->actingAs($this->player)->getJson($query)
@@ -261,19 +293,45 @@ final class SurveySearchSourceTest extends ModuleTestCase
         $this->getJson($query)->assertOk()->assertExactJson(['results' => [], 'total' => 0]);
     }
 
-    public function test_it_finds_the_surveys_the_answering_page_opens_and_no_other(): void
+    public function test_the_search_counts_never_tell_anyone_about_surveys_of_others(): void
     {
-        $other = UserModel::factory()->create();
-        $ids = [
-            $this->openSubjectSurvey('Mía', [$this->player->id]),
-            $this->openSubjectSurvey('De las dos', [$this->player->id, $other->id]),
-            $this->openSubjectSurvey('Ajena', [$other->id]),
-            $this->openGeneralSurvey('Para todos', AudienceType::AllUsers),
-            $this->generalSurvey('Borrador'),
-        ];
-        $closed = $this->openSubjectSurvey('Cerrada', [$this->player->id]);
+        $role = RoleModel::query()->create(['name' => 'junta', 'display_name' => 'Junta']);
+        $this->member->roles()->attach($role->id);
+        $this->open('Asamblea de dragones', AudienceType::AssociationMembers);
+        $this->openSubjectSurvey('Partida de dragones', [$this->member->id]);
+        // More than one page of suggestions: only the rows of the page shown are checked, so a
+        // stored document would be counted from the next pages
+        for ($i = 1; $i <= 7; $i++) {
+            $this->open("Comité de dragones {$i}", AudienceType::Roles, roles: ['junta']);
+        }
+        $query = route('search.suggestions', ['q' => 'dragones']);
+
+        // Neither the members' survey nor the others are counted for whoever is not in them
+        $this->actingAs($this->player)->getJson($query)
+            ->assertOk()
+            ->assertExactJson(['results' => [], 'total' => 0]);
+
+        $this->actingAs($this->member)->getJson($query)
+            ->assertOk()
+            ->assertJsonCount(1, 'results')
+            ->assertJsonPath('results.0.title', 'Asamblea de dragones')
+            ->assertJsonPath('total', 1);
+    }
+
+    public function test_it_finds_the_indexed_surveys_the_answering_page_opens_and_no_other(): void
+    {
+        $answered = $this->open('Respondida');
+        $this->app->make(SubmissionService::class)->submit($answered, Respondent::account($this->player->id), ['q-1' => 'o-1']);
+        $closed = $this->open('Cerrada');
         $this->lifecycle->close($closed);
-        $ids[] = $closed;
+        $ids = [
+            $this->open('Para todos'),
+            $this->open('Otra para todos'),
+            $this->open('Para socios', AudienceType::AssociationMembers),
+            $this->draft('Borrador'),
+            $answered,
+            $closed,
+        ];
         $submissions = $this->app->make(SubmissionService::class);
 
         $expected = array_values(array_map(
@@ -282,13 +340,13 @@ final class SurveySearchSourceTest extends ModuleTestCase
         ));
         $values = array_map(static fn (SurveyId $id): string => $id->value, $ids);
 
-        $this->assertCount(3, $expected);
+        $this->assertCount(2, $expected);
         $this->assertEqualsCanonicalizing($expected, $this->source->visibleSearchHits($values, $this->player));
     }
 
     public function test_ids_that_are_not_uuids_are_left_out_without_querying(): void
     {
-        $mine = $this->openSubjectSurvey('Mía', [$this->player->id]);
+        $mine = $this->open('Mía');
 
         $this->assertSame([$mine->value], $this->source->visibleSearchHits(['not-a-uuid', $mine->value], $this->player));
         $this->assertSame([], $this->source->visibleSearchHits(['not-a-uuid'], $this->player));
@@ -323,10 +381,56 @@ final class SurveySearchSourceTest extends ModuleTestCase
     }
 
     /**
+     * @param  list<string>  $roles
+     */
+    private function open(
+        string $title,
+        AudienceType $audience = AudienceType::AllUsers,
+        ?string $description = null,
+        ?DateTimeImmutable $closesAt = null,
+        array $roles = [],
+        bool $publicLink = false,
+    ): SurveyId {
+        $id = $this->draft($title, $audience, $description, $closesAt, $roles, $publicLink);
+        $this->lifecycle->open($id, notify: false);
+
+        return $id;
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function draft(
+        string $title,
+        AudienceType $audience = AudienceType::AllUsers,
+        ?string $description = null,
+        ?DateTimeImmutable $closesAt = null,
+        array $roles = [],
+        bool $publicLink = false,
+    ): SurveyId {
+        $survey = new Survey(
+            id: SurveyId::generate(),
+            kind: SurveyKind::Form,
+            title: $title,
+            description: $description,
+            definition: $this->definition(),
+            anonymous: true,
+            results: ResultsSettings::defaultsFor(SurveyKind::Form),
+            audienceType: $audience,
+            audienceRoles: $roles,
+            publicLinkEnabled: $publicLink,
+            closesAt: $closesAt ?? now()->addDays(7)->toDateTimeImmutable(),
+        );
+        $this->surveys->save($survey);
+
+        return $survey->id();
+    }
+
+    /**
      * @param  list<string>  $userIds
      * @param  list<SurveyGuestDTO>  $guests
      */
-    private function openSubjectSurvey(string $title, array $userIds, ?string $description = null, array $guests = [], ?DateTimeImmutable $closesAt = null): SurveyId
+    private function openSubjectSurvey(string $title, array $userIds, array $guests = []): SurveyId
     {
         ExampleThingSource::$audience = new SurveyAudienceDTO($userIds, $guests);
         $id = $this->lifecycle->createForSubject(
@@ -335,50 +439,11 @@ final class SurveySearchSourceTest extends ModuleTestCase
             $title,
             $this->definition(),
             anonymous: true,
-            closesAt: $closesAt ?? now()->addDays(7)->toDateTimeImmutable(),
-        );
-        if ($description !== null) {
-            $survey = $this->surveys->findOrFail($id);
-            $survey->editDetails($title, $description, hasResponses: false);
-            $this->surveys->save($survey);
-        }
-        $this->lifecycle->open($id, notify: false);
-
-        return $id;
-    }
-
-    /**
-     * @param  list<string>  $roles
-     */
-    private function openGeneralSurvey(string $title, AudienceType $audience, array $roles = [], bool $publicLink = false): SurveyId
-    {
-        $id = $this->generalSurvey($title, $audience, $roles, $publicLink);
-        $this->lifecycle->open($id, notify: false);
-
-        return $id;
-    }
-
-    /**
-     * @param  list<string>  $roles
-     */
-    private function generalSurvey(string $title, AudienceType $audience = AudienceType::AllUsers, array $roles = [], bool $publicLink = false): SurveyId
-    {
-        $survey = new Survey(
-            id: SurveyId::generate(),
-            kind: SurveyKind::Form,
-            title: $title,
-            description: null,
-            definition: $this->definition(),
-            anonymous: true,
-            results: ResultsSettings::defaultsFor(SurveyKind::Form),
-            audienceType: $audience,
-            audienceRoles: $roles,
-            publicLinkEnabled: $publicLink,
             closesAt: now()->addDays(7)->toDateTimeImmutable(),
         );
-        $this->surveys->save($survey);
+        $this->lifecycle->open($id, notify: false);
 
-        return $survey->id();
+        return $id;
     }
 
     private function definition(): SurveyDefinition
