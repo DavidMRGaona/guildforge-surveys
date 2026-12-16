@@ -92,6 +92,17 @@ final class PanelSearchTest extends ModuleTestCase
         $this->assertSame([], $this->titles($results, SurveyTemplateResource::class));
     }
 
+    public function test_whoever_may_only_moderate_opens_the_survey_view_page(): void
+    {
+        $this->actingAs($this->editorWithPermissions(['surveys:surveys.moderate']));
+        $this->survey('Jornadas de otoño', SurveyStatus::PendingReview);
+        $survey = SurveyModel::query()->where('title', 'Jornadas de otoño')->firstOrFail();
+
+        $result = $this->only($this->search('Jornadas'), SurveyResource::class);
+
+        $this->assertSame(SurveyResource::getUrl('view', ['record' => $survey]), $result->url);
+    }
+
     public function test_whoever_manages_surveys_opens_the_edit_page(): void
     {
         $this->actingAs($this->editorWithPermissions(['surveys:surveys.manage']));
@@ -129,7 +140,6 @@ final class PanelSearchTest extends ModuleTestCase
             anonymous: true,
             results: ResultsSettings::defaultsFor(SurveyKind::Form),
             audienceType: AudienceType::AllUsers,
-            subject: null,
             status: $status,
             closesAt: new DateTimeImmutable('2030-01-10T20:00:00+00:00'),
         );
