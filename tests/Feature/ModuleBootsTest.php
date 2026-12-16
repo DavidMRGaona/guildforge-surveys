@@ -22,13 +22,13 @@ final class ModuleBootsTest extends ModuleTestCase
         $this->assertNotNull($this->app->getProvider(SurveysServiceProvider::class));
     }
 
-    public function test_manifest_requires_the_core_with_bots(): void
+    public function test_manifest_requires_the_core_with_usage_events(): void
     {
         /** @var array{requires: array{core: string}, storesUtc: bool} $manifest */
         $manifest = json_decode((string) file_get_contents(__DIR__.'/../../module.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        // users.bot_key (core#863) arrived in 3.94.0, after the activity contract (3.86.0): older cores lack the column
-        $this->assertSame('^3.94.0', $manifest['requires']['core']);
+        // Usage events (core#943) arrived in 3.105.0, after users.bot_key (3.94.0) and the activity contract (3.86.0)
+        $this->assertSame('^3.105.0', $manifest['requires']['core']);
         $this->assertTrue($manifest['storesUtc']);
     }
 }

@@ -19,6 +19,7 @@ use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\ResultsSettings;
 use Modules\Surveys\Domain\ValueObjects\SubjectSnapshot;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\SurveysServiceProvider;
 use Modules\Surveys\Tests\Support\AnswersExampleSurveys;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
@@ -143,6 +144,8 @@ final class SurveysUsageEventsTest extends ModuleTestCase
         $lifecycle = $this->app->make(SurveyLifecycleService::class);
 
         $lifecycle->open($survey->id());
+        // Back to draft with its opening kept (as after a review that sent it back): opening again is a repeat
+        SurveyModel::query()->whereKey($survey->id()->value)->update(['status' => 'draft']);
         $lifecycle->open($survey->id());
 
         $usage->assertRecorded('surveys.survey.opened', ['subject_type' => 'other', 'kind' => 'poll'], 1);
