@@ -27,6 +27,14 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\AnswerableS
  * once. Surveys answered only through a guest's link or the public link are never indexed, and
  * the link itself never reaches the index.
  *
+ * Accepted remainder: the stored audience is the class the survey went to, a little wider than the
+ * accounts fixed when it opened. An account created after it opened, one deactivated then and
+ * restored later, or someone who became a member after a members' survey opened never gets the row,
+ * but its count still shows where the rows of the page are not checked (another tab, or every tab
+ * with more matches than rows). That tells the title and description of a survey sent to a class
+ * the account already belongs to, and nothing to anybody outside it; the core has no audience per
+ * person to store instead.
+ *
  * Only the title and the description: never the questions, the options or any answer.
  */
 final readonly class SurveySearchSource implements ChecksSearchHits, IndexedSearchSourceInterface

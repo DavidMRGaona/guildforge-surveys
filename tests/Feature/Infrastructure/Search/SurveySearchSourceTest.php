@@ -13,6 +13,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Search\Persistence\Eloquent\Models\SearchDocumentModel;
 use DateTimeImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Surveys\Application\DTOs\Respondent;
 use Modules\Surveys\Application\Services\SubmissionService;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
@@ -285,6 +286,8 @@ final class SurveySearchSourceTest extends ModuleTestCase
             ->assertJsonPath('results.0.title', 'Valoración de dragones')
             ->assertJsonPath('total', 1);
 
+        // Created after the survey opened: the only match is on the page, so the check takes it
+        // away and the count with it
         $this->actingAs(UserModel::factory()->create())->getJson($query)
             ->assertOk()
             ->assertExactJson(['results' => [], 'total' => 0]);
@@ -293,7 +296,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
         $this->getJson($query)->assertOk()->assertExactJson(['results' => [], 'total' => 0]);
     }
 
-    public function test_the_search_counts_never_tell_anyone_about_surveys_of_others(): void
+    public function test_the_search_counts_leave_out_surveys_of_roles_and_subjects_and_members_surveys_for_non_members(): void
     {
         $role = RoleModel::query()->create(['name' => 'junta', 'display_name' => 'Junta']);
         $this->member->roles()->attach($role->id);
@@ -306,7 +309,8 @@ final class SurveySearchSourceTest extends ModuleTestCase
         }
         $query = route('search.suggestions', ['q' => 'dragones']);
 
-        // Neither the members' survey nor the others are counted for whoever is not in them
+        // Not an association member: the members' survey is stored for members only, and the others
+        // are not stored at all, however many matches there are
         $this->actingAs($this->player)->getJson($query)
             ->assertOk()
             ->assertExactJson(['results' => [], 'total' => 0]);
@@ -316,6 +320,40 @@ final class SurveySearchSourceTest extends ModuleTestCase
             ->assertJsonCount(1, 'results')
             ->assertJsonPath('results.0.title', 'Asamblea de dragones')
             ->assertJsonPath('total', 1);
+    }
+
+    public function test_an_account_outside_the_fixed_audience_still_counts_the_survey_from_another_tab(): void
+    {
+        // Accepted: the stored audience is the class the survey went to (every account), wider than
+        // the accounts fixed when it opened. The check takes the row away, but a tab whose rows are
+        // not of this type keeps its count: it tells the title and description of a survey for a
+        // class this account already belongs to, and nothing to anybody outside it
+        $this->open('Valoración de dragones');
+        $latecomer = UserModel::factory()->create();
+
+        $this->actingAs($latecomer)->get('/buscar?q=dragones')->assertOk()->assertInertia(
+            fn (Assert $page) => $page->where('total', 0)->has('results', 0)->where('tabs', [])
+        );
+
+        $this->actingAs($latecomer)->get('/buscar?q=dragones&tipo=articles')->assertOk()->assertInertia(
+            fn (Assert $page) => $page
+                ->has('results', 0)
+                ->where('tabs.1.key', 'surveys.surveys')
+                ->where('tabs.1.count', 1)
+        );
+    }
+
+    public function test_a_survey_without_a_closing_date_is_found_while_open(): void
+    {
+        $id = $this->open('Sin fecha de cierre', withoutClosingDate: true);
+
+        $document = $this->source->document($id->value);
+
+        $this->assertNotNull($document);
+        $this->assertNull($document->endsAt);
+        $this->assertSame([$id->value], $this->listedIds());
+        $this->travelTo(now()->addYear());
+        $this->assertSame([$id->value], $this->source->visibleSearchHits([$id->value], $this->player));
     }
 
     public function test_it_finds_the_indexed_surveys_the_answering_page_opens_and_no_other(): void
@@ -390,8 +428,9 @@ final class SurveySearchSourceTest extends ModuleTestCase
         ?DateTimeImmutable $closesAt = null,
         array $roles = [],
         bool $publicLink = false,
+        bool $withoutClosingDate = false,
     ): SurveyId {
-        $id = $this->draft($title, $audience, $description, $closesAt, $roles, $publicLink);
+        $id = $this->draft($title, $audience, $description, $closesAt, $roles, $publicLink, $withoutClosingDate);
         $this->lifecycle->open($id, notify: false);
 
         return $id;
@@ -407,6 +446,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
         ?DateTimeImmutable $closesAt = null,
         array $roles = [],
         bool $publicLink = false,
+        bool $withoutClosingDate = false,
     ): SurveyId {
         $survey = new Survey(
             id: SurveyId::generate(),
@@ -419,7 +459,7 @@ final class SurveySearchSourceTest extends ModuleTestCase
             audienceType: $audience,
             audienceRoles: $roles,
             publicLinkEnabled: $publicLink,
-            closesAt: $closesAt ?? now()->addDays(7)->toDateTimeImmutable(),
+            closesAt: $withoutClosingDate ? null : ($closesAt ?? now()->addDays(7)->toDateTimeImmutable()),
         );
         $this->surveys->save($survey);
 
