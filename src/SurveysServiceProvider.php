@@ -13,6 +13,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Surveys\Contracts\SubjectEndSurveyChoiceInterface;
 use App\Application\Surveys\Contracts\SurveySubjectLinksInterface;
 use App\Application\Surveys\Contracts\SurveySubjectSourceInterface;
@@ -77,6 +78,8 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSur
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSurveyResultsQuery;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSurveyTemplateRepository;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentTrendsQuery;
+use Modules\Surveys\Infrastructure\Search\RefreshesSurveySearchDocuments;
+use Modules\Surveys\Infrastructure\Search\SurveySearchSource;
 use Modules\Surveys\Infrastructure\Services\ChannelSurveyAnnouncer;
 use Modules\Surveys\Infrastructure\Services\ChosenDateMailer;
 use Modules\Surveys\Infrastructure\Services\ClosingSummaryMailer;
@@ -152,6 +155,7 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     {
         SurveyModel::observe(DeletesAnswerFilesWithSurvey::class);
         SurveyModel::observe(ForgetsNoticesWithSurvey::class);
+        SurveyModel::observe(RefreshesSurveySearchDocuments::class);
 
         parent::boot();
 
@@ -540,6 +544,16 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [ResponseActivitySource::class];
+    }
+
+    /**
+     * The site search finds the open surveys whoever searches may answer with their account.
+     *
+     * @return array<class-string<IndexedSearchSourceInterface>>
+     */
+    public function registerSearchSources(): array
+    {
+        return [SurveySearchSource::class];
     }
 
     /**
