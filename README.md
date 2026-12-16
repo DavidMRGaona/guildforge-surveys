@@ -125,8 +125,10 @@ El módulo cuenta tres cosas en la analítica de uso del core (core#943, eventos
 | Evento | Cuándo | Propiedades |
 |---|---|---|
 | `surveys.response.submitted` | Se guarda una respuesta (cuenta, invitado o enlace público). Una respuesta rechazada no cuenta. | `subject_type`, `questions_bucket` (tramo del número de preguntas de la encuesta) |
-| `surveys.results.viewed` | Se abren los resultados en la web: quien organiza el sujeto, o quien respondió cuando la encuesta los comparte. Cada apertura cuenta, repetidas incluidas. Los resultados del panel no cuentan aquí: los cubren los eventos automáticos del panel. | `viewer` (`organizer` o `respondent`), `subject_type` |
+| `surveys.results.viewed` | Una página de la web muestra los resultados: a quien organiza el sujeto, o a quien respondió cuando la encuesta los comparte. Solo cuenta si de verdad se muestran (no mientras esperan, por ejemplo por no llegar al mínimo de respuestas). Cada apertura cuenta, repetidas incluidas. No cuentan el resumen al cerrar, los enlaces a la encuesta ni el panel, que cubren sus propios eventos. | `viewer` (`organizer` o `respondent`), `subject_type` |
 | `surveys.survey.opened` | Solo la **primera** vez que se publica una encuesta; volver a abrirla no cuenta. Desde la web, la revisión o el panel se registra a nombre de quien actúa; el envío automático al terminar el sujeto y el programado se registran como sistema. | `subject_type`, `kind` (`form`, `poll` o `availability`) |
+
+**Cola.** Los envíos automáticos (al terminar el sujeto y los programados) se registran como sistema cuando corren en un trabajador de cola o en la consola. Con la cola `sync` dentro de una petición web se atribuyen a quien la provocó.
 
 `subject_type` es una elección cerrada: `general` (encuesta sin sujeto), `game-table`, `campaign`, `campaign-session`, `event` u `other` (cualquier otro tipo de sujeto).
 

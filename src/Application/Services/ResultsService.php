@@ -82,8 +82,6 @@ final readonly class ResultsService
             static fn (Question $question): bool => ! $survey->results()->isHidden($question->id),
         ));
 
-        $this->recordViewed(SurveysUsageEvents::VIEWER_ORGANIZER, $survey);
-
         return $this->build($survey, $responses, $reason, $questions, forRespondents: false);
     }
 
@@ -110,17 +108,15 @@ final readonly class ResultsService
             static fn (Question $question): bool => ! $question->type->isFreeText() && $question->type !== QuestionType::File && ! $survey->results()->isHidden($question->id),
         ));
 
-        if ($reason === null) {
-            $this->recordViewed(SurveysUsageEvents::VIEWER_RESPONDENT, $survey);
-        }
-
         return $this->build($survey, $responses, $reason, $questions, forRespondents: true);
     }
 
     /**
-     * A count of openings, repeats included: the panel's own view is left to the panel's events.
+     * Counts one opening of the results by a person, repeats included. Called by the page that
+     * shows them, only when it does: the readers above also serve the closing summary, the
+     * survey links and the panel, which are not someone looking.
      */
-    private function recordViewed(string $viewer, Survey $survey): void
+    public function recordViewed(string $viewer, Survey $survey): void
     {
         $this->usage->record(SurveysUsageEvents::RESULTS_VIEWED, [
             'viewer' => $viewer,

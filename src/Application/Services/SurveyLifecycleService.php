@@ -168,6 +168,13 @@ final readonly class SurveyLifecycleService
             $this->recipients->fix($survey->id(), $audience, $guestTokens);
         });
 
+        // Right after the commit and before the notices (which may throw). Only the first opening: the
+        // early return above is a repeat. The actor is whoever is acting now: the person on the site, or the system in the worker and the scheduler
+        $this->usage->record(SurveysUsageEvents::SURVEY_OPENED, [
+            'subject_type' => SurveysUsageEvents::subjectType($survey->subject()),
+            'kind' => $survey->kind()->value,
+        ]);
+
         if ($notify) {
             $this->notifier->notifyOpened($survey->id());
         }
@@ -175,13 +182,6 @@ final readonly class SurveyLifecycleService
         if (! $survey->subject() instanceof SubjectSnapshot && $survey->announceInChannels()) {
             $this->announcer->announceOpened($survey);
         }
-
-        // Only the first opening (the early return above is a repeat). The actor is whoever is
-        // acting now: the person on the site, or the system in the worker and the scheduler
-        $this->usage->record(SurveysUsageEvents::SURVEY_OPENED, [
-            'subject_type' => SurveysUsageEvents::subjectType($survey->subject()),
-            'kind' => $survey->kind()->value,
-        ]);
 
         return new OpenedSurveyDTO($survey->id(), $guestTokens, $survey->publicToken());
     }

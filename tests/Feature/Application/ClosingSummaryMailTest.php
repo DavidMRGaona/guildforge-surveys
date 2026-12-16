@@ -35,6 +35,7 @@ use Modules\Surveys\Filament\Resources\SurveyResource;
 use Modules\Surveys\Notifications\SurveyClosingSummary;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
 use RuntimeException;
+use Tests\Support\Analytics\InteractsWithUsageEvents;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -46,6 +47,7 @@ use Tests\Support\Modules\ModuleTestCase;
 final class ClosingSummaryMailTest extends ModuleTestCase
 {
     use InteractsWithModulePanel;
+    use InteractsWithUsageEvents;
 
     protected ?string $moduleName = 'surveys';
 
@@ -94,6 +96,20 @@ final class ClosingSummaryMailTest extends ModuleTestCase
 
         Notification::assertSentTo($this->organizer, SurveyClosingSummary::class, fn (SurveyClosingSummary $mail): bool => $mail->url() === route('surveys.manage.results', $id->value));
         Notification::assertNotSentTo($this->players[0], SurveyClosingSummary::class);
+    }
+
+    public function test_the_closing_summary_does_not_count_as_somebody_viewing_the_results(): void
+    {
+        $id = $this->openSubjectSurvey();
+        $usage = $this->fakeUsageEvents();
+        $this->travel(8)->days();
+
+        $this->app->make(Kernel::class)->registerCommand($this->app->make(CloseDueSurveysCommand::class));
+        $this->artisanCommand('surveys:close-due')->assertSuccessful();
+
+        Notification::assertSentTo($this->organizer, SurveyClosingSummary::class);
+        $usage->assertNotRecorded('surveys.results.viewed');
+        $this->assertNotNull($id);
     }
 
     public function test_closing_by_hand_on_the_site_or_in_the_panel_mails_it_too(): void

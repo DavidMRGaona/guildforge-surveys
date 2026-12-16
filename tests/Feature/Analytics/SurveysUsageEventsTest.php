@@ -100,39 +100,39 @@ final class SurveysUsageEventsTest extends ModuleTestCase
         $usage->assertNothingRecorded();
     }
 
-    public function test_the_organizer_opening_results_counts_every_time(): void
+    public function test_reading_the_results_never_records_by_itself(): void
     {
-        [$id] = $this->openPoll(anonymous: false);
+        [$id] = $this->openExample(SurveyKind::Poll, $this->poll(), false, new ResultsSettings(liveResults: true, visibleToRespondents: true));
         $usage = $this->fakeUsageEvents();
         $results = $this->app->make(ResultsService::class);
 
+        $results->forPanel($id);
         $results->forOrganizer($id);
-        $results->forOrganizer($id);
+        $results->forRespondents($id);
 
-        $usage->assertRecorded('surveys.results.viewed', ['viewer' => 'organizer', 'subject_type' => 'other'], 2);
-        $usage->assertNothingUndeclared();
+        $usage->assertNothingRecorded();
     }
 
-    public function test_a_respondent_counts_only_when_the_results_are_visible(): void
+    public function test_the_page_that_shows_the_results_records_the_view(): void
     {
-        [$hidden] = $this->openExample(SurveyKind::Poll, $this->poll(), false, new ResultsSettings(liveResults: true, visibleToRespondents: false));
-        [$shared] = $this->openExample(SurveyKind::Poll, $this->poll(), false, new ResultsSettings(liveResults: true, visibleToRespondents: true));
+        [$id] = $this->openExample(SurveyKind::Poll, $this->poll(), false, new ResultsSettings(liveResults: true, visibleToRespondents: true));
         $usage = $this->fakeUsageEvents();
-        $results = $this->app->make(ResultsService::class);
 
-        $results->forRespondents($hidden);
-        $usage->assertNothingRecorded();
+        $this->actingAs($this->people[0])->get(route('surveys.respond', $id->value))->assertOk();
+        $this->app->make(SubmissionService::class)->submit($id, Respondent::account($this->people[0]->id), ['q-1' => 'o-1']);
+        $usage->assertNotRecorded('surveys.results.viewed');
+        $this->actingAs($this->people[0])->get(route('surveys.respond', $id->value))->assertOk();
 
-        $results->forRespondents($shared);
         $usage->assertRecorded('surveys.results.viewed', ['viewer' => 'respondent', 'subject_type' => 'other']);
     }
 
-    public function test_the_panel_results_count_nothing(): void
+    public function test_results_not_shared_with_respondents_record_nothing(): void
     {
-        [$id] = $this->openPoll(anonymous: false);
+        [$id] = $this->openExample(SurveyKind::Poll, $this->poll(), false, new ResultsSettings(liveResults: true, visibleToRespondents: false));
+        $this->app->make(SubmissionService::class)->submit($id, Respondent::account($this->people[0]->id), ['q-1' => 'o-1']);
         $usage = $this->fakeUsageEvents();
 
-        $this->app->make(ResultsService::class)->forPanel($id);
+        $this->actingAs($this->people[0])->get(route('surveys.respond', $id->value))->assertOk();
 
         $usage->assertNothingRecorded();
     }
