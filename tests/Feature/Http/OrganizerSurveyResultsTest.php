@@ -24,10 +24,13 @@ use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\SurveyTemplateId;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
 use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
+use Tests\Support\Analytics\InteractsWithUsageEvents;
 use Tests\Support\Modules\ModuleTestCase;
 
 final class OrganizerSurveyResultsTest extends ModuleTestCase
 {
+    use InteractsWithUsageEvents;
+
     protected ?string $moduleName = 'surveys';
 
     protected bool $autoEnableModule = true;
@@ -83,6 +86,31 @@ final class OrganizerSurveyResultsTest extends ModuleTestCase
                 ->where('settingsUrl', route('surveys.manage.results.update', $survey->id()->value))
                 // The results already show each question
                 ->where('questions', null));
+    }
+
+    public function test_opening_the_results_page_counts_each_time_and_nothing_else(): void
+    {
+        $survey = $this->opened(anonymous: false);
+        $this->answer($survey, 0, 'si');
+        $usage = $this->fakeUsageEvents();
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))->assertOk();
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))->assertOk();
+
+        $usage->assertRecorded('surveys.results.viewed', ['viewer' => 'organizer', 'subject_type' => 'other'], 2);
+        $usage->assertNothingUndeclared();
+    }
+
+    public function test_results_that_are_not_shown_count_nothing(): void
+    {
+        $survey = $this->opened(anonymous: true);
+        $this->answer($survey, 0, 'si');
+        $usage = $this->fakeUsageEvents();
+
+        $this->actingAs($this->organizer)->get(route('surveys.manage.results', $survey->id()->value))
+            ->assertInertia(fn (Assert $page) => $page->where('results.visible', false));
+
+        $usage->assertNothingRecorded();
     }
 
     public function test_an_anonymous_open_survey_waits_until_it_closes(): void

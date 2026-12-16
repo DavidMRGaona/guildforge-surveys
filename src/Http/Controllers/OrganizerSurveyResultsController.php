@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\Services\AvailabilityDateService;
 use Modules\Surveys\Application\Services\OrganizerSurveyService;
 use Modules\Surveys\Application\Services\ResultsService;
@@ -50,6 +51,9 @@ final class OrganizerSurveyResultsController extends Controller
 
         $subject = $found->subject();
         $results = $this->results->forOrganizer($found->id());
+        if ($results->visible) {
+            $this->results->recordViewed(SurveysUsageEvents::VIEWER_ORGANIZER, $found);
+        }
 
         return Inertia::render('Surveys/Manage/Results', [
             'survey' => [

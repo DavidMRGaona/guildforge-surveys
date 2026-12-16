@@ -118,6 +118,20 @@ Los tres tipos de encuesta (formulario, sondeo y disponibilidad) cuentan igual. 
 
 **Cuándo se publica** (`ActivityRecorded`, siempre con el id de la respuesta, sin datos): al responder, al retirar una respuesta, cuando la encuesta empieza o deja de contar (pasa a revisión o se aprueba, se vuelve anónima, cambia de público, vuelve a borrador), al borrarla (sus respuestas se van con ella por la clave foránea, sin eventos de modelo: se piden antes y se publican cuando ya no están) y al eliminar o anonimizar una cuenta. Las encuestas muy grandes se publican en lotes de 500 por trabajo en cola, que se encola al confirmarse el cambio; si la cola no responde, se registra y el guardado no falla. Mover una respuesta de encuesta o de cuenta solo se publica si contaba antes o cuenta ahora. Desactivar una cuenta no publica nada: sus respuestas siguen contando. Un fallo al publicar nunca cuesta la respuesta: se registra por su clase y el consumidor lo corrige al recalcular con `history()`, que recorre todas las respuestas que cuentan en páginas de hasta 500, con cursor opaco. Los cambios hechos con el constructor de consultas no lanzan eventos; el módulo no hace ninguno sobre estas tablas.
 
+## Analítica de uso
+
+El módulo cuenta tres cosas en la analítica de uso del core (core#943, eventos del servidor, enviados tras confirmarse el cambio y nunca con texto de la persona). Solo viajan valores cerrados, tramos y números enteros agrupados: nunca una respuesta, un título, un nombre ni el id de una encuesta, un sujeto o una cuenta. El core añade `module`, `audience`, `origin` (persona, equipo o sistema) y `page`. Las encuestas no tienen listado público, así que no hay filtros.
+
+| Evento | Cuándo | Propiedades |
+|---|---|---|
+| `surveys.response.submitted` | Se guarda una respuesta (cuenta, invitado o enlace público). Una respuesta rechazada no cuenta. | `subject_type`, `questions_bucket` (tramo del número de preguntas de la encuesta) |
+| `surveys.results.viewed` | Una página de la web muestra los resultados: a quien organiza el sujeto, o a quien respondió cuando la encuesta los comparte. Solo cuenta si de verdad se muestran (no mientras esperan, por ejemplo por no llegar al mínimo de respuestas). Cada apertura cuenta, repetidas incluidas. No cuentan el resumen al cerrar, los enlaces a la encuesta ni el panel, que cubren sus propios eventos. | `viewer` (`organizer` o `respondent`), `subject_type` |
+| `surveys.survey.opened` | Solo la **primera** vez que se publica una encuesta; volver a abrirla no cuenta. Desde la web, la revisión o el panel se registra a nombre de quien actúa; el envío automático al terminar el sujeto y el programado se registran como sistema. | `subject_type`, `kind` (`form`, `poll` o `availability`) |
+
+**Cola.** Los envíos automáticos (al terminar el sujeto y los programados) se registran como sistema cuando corren en un trabajador de cola o en la consola. Con la cola `sync` dentro de una petición web se atribuyen a quien la provocó.
+
+`subject_type` es una elección cerrada: `general` (encuesta sin sujeto), `game-table`, `campaign`, `campaign-session`, `event` u `other` (cualquier otro tipo de sujeto).
+
 ## Tendencias
 
 Cómo evoluciona cada pregunta de una plantilla en las encuestas hechas con ella. Las preguntas se siguen por su clave estable, aunque cambie su texto. Las opciones, las filas y las columnas de la cuadrícula se siguen por su identificador, que se conserva al copiar la plantilla: las opciones y columnas que una encuesta añade o vuelve a crear cuentan en «Opciones anteriores», y sus filas nuevas no cuentan. Las preguntas añadidas a mano, sin clave, y las encuestas propias del organizador, sin plantilla, no entran.

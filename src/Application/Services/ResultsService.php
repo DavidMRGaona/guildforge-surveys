@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Application\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use DateTimeImmutable;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
 use Modules\Surveys\Application\DTOs\Results\AvailabilityResultDTO;
@@ -43,6 +45,7 @@ final readonly class ResultsService
         private SurveySettingsInterface $settings,
         private AvailabilitySlotFormatter $slots,
         private QuizResultsCalculator $quizzes,
+        private UsagePublisherInterface $usage,
     ) {}
 
     /**
@@ -106,6 +109,19 @@ final readonly class ResultsService
         ));
 
         return $this->build($survey, $responses, $reason, $questions, forRespondents: true);
+    }
+
+    /**
+     * Counts one opening of the results by a person, repeats included. Called by the page that
+     * shows them, only when it does: the readers above also serve the closing summary, the
+     * survey links and the panel, which are not someone looking.
+     */
+    public function recordViewed(string $viewer, Survey $survey): void
+    {
+        $this->usage->record(SurveysUsageEvents::RESULTS_VIEWED, [
+            'viewer' => $viewer,
+            'subject_type' => SurveysUsageEvents::subjectType($survey->subject()),
+        ]);
     }
 
     /**

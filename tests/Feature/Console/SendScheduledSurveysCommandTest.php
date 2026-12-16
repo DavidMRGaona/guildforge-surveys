@@ -30,10 +30,13 @@ use Modules\Surveys\Notifications\SurveyInvitation;
 use Modules\Surveys\Notifications\SurveySubmittedForReview;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
 use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
+use Tests\Support\Analytics\InteractsWithUsageEvents;
 use Tests\Support\Modules\ModuleTestCase;
 
 final class SendScheduledSurveysCommandTest extends ModuleTestCase
 {
+    use InteractsWithUsageEvents;
+
     protected ?string $moduleName = 'surveys';
 
     protected bool $autoEnableModule = true;
@@ -82,6 +85,20 @@ final class SendScheduledSurveysCommandTest extends ModuleTestCase
         $this->assertSame(SurveyStatus::Open, $this->surveys->findOrFail($due->id())->status());
         $this->assertNull($this->surveys->findOrFail($due->id())->scheduledSendAt());
         $this->assertSame(SurveyStatus::Draft, $this->surveys->findOrFail($later->id())->status());
+    }
+
+    public function test_the_scheduled_opening_is_recorded_as_the_system(): void
+    {
+        $this->scheduled($this->now->modify('-1 minute'));
+        $usage = $this->fakeUsageEvents();
+
+        $this->artisanCommand('surveys:send-scheduled')->assertSuccessful();
+        $this->artisanCommand('surveys:send-scheduled')->assertSuccessful();
+
+        $usage->assertRecorded('surveys.survey.opened', ['subject_type' => 'other', 'kind' => 'form']);
+        $usage->assertNothingUndeclared();
+        // No actor is handed over: the core resolves it where the work runs, never a captured one
+        $this->assertNull($usage->recorded()[0]['actor']);
     }
 
     public function test_running_twice_opens_once(): void

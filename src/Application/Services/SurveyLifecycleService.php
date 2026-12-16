@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Application\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use App\Application\Surveys\DTOs\SurveySubjectDTO;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use DateTimeImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\Contracts\AudienceResolverInterface;
 use Modules\Surveys\Application\Contracts\ClosingSummaryNotifierInterface;
 use Modules\Surveys\Application\Contracts\SurveyAnnouncerInterface;
@@ -47,6 +49,7 @@ final readonly class SurveyLifecycleService
         private SurveyAnnouncerInterface $announcer,
         private SurveySettingsInterface $settings,
         private ClosingSummaryNotifierInterface $closingSummaries,
+        private UsagePublisherInterface $usage,
     ) {}
 
     /**
@@ -164,6 +167,13 @@ final readonly class SurveyLifecycleService
             $this->surveys->save($survey);
             $this->recipients->fix($survey->id(), $audience, $guestTokens);
         });
+
+        // Right after the commit and before the notices (which may throw). Only the first opening: the
+        // early return above is a repeat. The actor is whoever is acting now: the person on the site, or the system in the worker and the scheduler
+        $this->usage->record(SurveysUsageEvents::SURVEY_OPENED, [
+            'subject_type' => SurveysUsageEvents::subjectType($survey->subject()),
+            'kind' => $survey->kind()->value,
+        ]);
 
         if ($notify) {
             $this->notifier->notifyOpened($survey->id());

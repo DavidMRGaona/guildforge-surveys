@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\DTOs\Respondent;
 use Modules\Surveys\Application\Services\AvailabilitySlotFormatter;
 use Modules\Surveys\Application\Services\PublicLinkAccessService;
@@ -151,6 +152,7 @@ final class RespondController extends Controller
         if ($survey instanceof Survey && ($hasAnswered || $state === SubmissionService::STATE_CLOSED)) {
             $results = $this->results->forRespondents($id);
             if ($results->visible) {
+                $this->results->recordViewed(SurveysUsageEvents::VIEWER_RESPONDENT, $survey);
                 // Names of who voted are for the audience, never for whoever came through the public link
                 $props['results'] = ResultsPayload::forRespondents($results, withVoters: ! $this->submissions->comesFromPublicLink($id, $respondent));
             }

@@ -28,6 +28,7 @@ use Modules\Surveys\Notifications\SurveyReadyToSend;
 use Modules\Surveys\Notifications\SurveyScheduled;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
 use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
+use Tests\Support\Analytics\InteractsWithUsageEvents;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -36,6 +37,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class SubjectEndedTest extends ModuleTestCase
 {
+    use InteractsWithUsageEvents;
+
     protected ?string $moduleName = 'surveys';
 
     protected bool $autoEnableModule = true;
@@ -114,6 +117,18 @@ final class SubjectEndedTest extends ModuleTestCase
                 && str_contains($text, $expected)
                 && $mail->url === route('surveys.subject', [ExampleThingSource::TYPE, 'thing-1']);
         });
+    }
+
+    public function test_the_automatic_opening_is_recorded_as_the_system(): void
+    {
+        $this->configure(['auto_send' => true, 'send_delay_hours' => 0, 'close_days' => 3]);
+        $usage = $this->fakeUsageEvents();
+
+        $this->end($this->now);
+
+        $usage->assertRecorded('surveys.survey.opened', ['subject_type' => 'other', 'kind' => 'form']);
+        $usage->assertNothingUndeclared();
+        $this->assertNull($usage->recorded()[0]['actor']);
     }
 
     public function test_a_zero_delay_opens_the_survey_on_end(): void
