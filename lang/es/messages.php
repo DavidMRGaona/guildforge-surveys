@@ -267,4 +267,9 @@ return [
     'activity' => [
         'response_label' => 'Encuestas respondidas',
     ],
+
+    'search' => [
+        'label' => 'Encuestas',
+        'item' => 'Encuesta',
+    ],
 ];
