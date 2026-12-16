@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Application\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use DateTimeImmutable;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
 use Modules\Surveys\Application\DTOs\Results\AvailabilityResultDTO;
@@ -43,6 +45,7 @@ final readonly class ResultsService
         private SurveySettingsInterface $settings,
         private AvailabilitySlotFormatter $slots,
         private QuizResultsCalculator $quizzes,
+        private UsagePublisherInterface $usage,
     ) {}
 
     /**
@@ -79,6 +82,8 @@ final readonly class ResultsService
             static fn (Question $question): bool => ! $survey->results()->isHidden($question->id),
         ));
 
+        $this->recordViewed(SurveysUsageEvents::VIEWER_ORGANIZER, $survey);
+
         return $this->build($survey, $responses, $reason, $questions, forRespondents: false);
     }
 
@@ -105,7 +110,22 @@ final readonly class ResultsService
             static fn (Question $question): bool => ! $question->type->isFreeText() && $question->type !== QuestionType::File && ! $survey->results()->isHidden($question->id),
         ));
 
+        if ($reason === null) {
+            $this->recordViewed(SurveysUsageEvents::VIEWER_RESPONDENT, $survey);
+        }
+
         return $this->build($survey, $responses, $reason, $questions, forRespondents: true);
+    }
+
+    /**
+     * A count of openings, repeats included: the panel's own view is left to the panel's events.
+     */
+    private function recordViewed(string $viewer, Survey $survey): void
+    {
+        $this->usage->record(SurveysUsageEvents::RESULTS_VIEWED, [
+            'viewer' => $viewer,
+            'subject_type' => SurveysUsageEvents::subjectType($survey->subject()),
+        ]);
     }
 
     /**

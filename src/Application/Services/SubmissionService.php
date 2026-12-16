@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Application\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\Contracts\ResponseStoreInterface;
 use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
@@ -60,6 +62,7 @@ final readonly class SubmissionService
         private TimezoneServiceInterface $timezone,
         private AnswerFileStoreInterface $files,
         private SurveySettingsInterface $settings,
+        private UsagePublisherInterface $usage,
     ) {}
 
     /**
@@ -152,6 +155,12 @@ final readonly class SubmissionService
 
             throw $exception;
         }
+
+        // Sent after the commit; how many questions it had, never what was answered
+        $this->usage->record(SurveysUsageEvents::RESPONSE_SUBMITTED, [
+            'subject_type' => SurveysUsageEvents::subjectType($survey->subject()),
+            'questions_bucket' => count($survey->definition()->questions()),
+        ]);
 
         return $survey->definition()->quiz instanceof QuizSettings ? (new QuizScorer)->score($survey->definition(), $submission) : null;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Surveys;
 
 use App\Application\Activity\Contracts\ActivitySourceInterface;
+use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
@@ -30,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
+use Modules\Surveys\Application\Analytics\SurveysUsageEvents;
 use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\Contracts\AudienceResolverInterface;
 use Modules\Surveys\Application\Contracts\ChosenDateNotifierInterface;
@@ -469,6 +471,16 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerRoutes(): array
     {
         return [];
+    }
+
+    /**
+     * What the module reports to the usage analytics (core >= 3.105, core#943).
+     *
+     * @return list<UsageEventDefinitionDTO>
+     */
+    public function registerUsageEvents(): array
+    {
+        return SurveysUsageEvents::definitions();
     }
 
     /**
