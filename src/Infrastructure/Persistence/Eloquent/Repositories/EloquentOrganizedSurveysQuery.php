@@ -102,6 +102,8 @@ final readonly class EloquentOrganizedSurveysQuery implements OrganizedSurveysQu
             'invited' => $status === 'open' ? $invited : null,
             // Only the people it went to can answer there; anyone else is turned away
             'respondUrl' => $status === 'open' ? route('surveys.respond', $id) : null,
+            // The same address drawn as a QR code, to show it on the phone (surveys#175)
+            'qrUrl' => $status === 'open' ? route('surveys.manage.qr', $id) : null,
             'sendUrl' => $offered ? route('surveys.manage.send', $id) : null,
             'sendOnEnd' => $survey->sendsOnEnd(),
             'sendDelayHours' => $survey->sendDelayHours(),

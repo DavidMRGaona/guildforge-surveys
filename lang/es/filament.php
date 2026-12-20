@@ -245,6 +245,22 @@ return [
         'open_template' => 'Abrir la plantilla',
     ],
 
+    'qr_code' => [
+        'action' => 'Código QR',
+        'heading' => 'Código QR de la encuesta',
+        'preview_alt' => 'Código QR que lleva a la encuesta',
+        'public_help' => 'Lleva al enlace público: puede responder cualquiera que lo escanee, según lo elegido en «Quién responde con el enlace». Si cambias el enlace, los códigos ya impresos dejan de funcionar.',
+        'account_help' => 'Lleva a la encuesta con cuenta: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona.',
+        'format' => 'Formato',
+        'formats' => [
+            'svg' => 'SVG (para imprimir a cualquier tamaño)',
+            'png' => 'PNG de :size × :size píxeles',
+        ],
+        'download' => 'Descargar',
+        'render_failed' => 'No se ha podido dibujar el código QR. Inténtalo de nuevo en un momento.',
+        'unavailable' => 'La encuesta ya no admite respuestas, así que no tiene código QR.',
+    ],
+
     'results' => [
         'action' => 'Resultados',
         'title' => 'Resultados: :title',

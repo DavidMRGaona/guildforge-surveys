@@ -8,6 +8,7 @@ use Modules\Surveys\Http\Controllers\AnswerFileController;
 use Modules\Surveys\Http\Controllers\OrganizerSurveyController;
 use Modules\Surveys\Http\Controllers\OrganizerSurveyCopyController;
 use Modules\Surveys\Http\Controllers\OrganizerSurveyEditorController;
+use Modules\Surveys\Http\Controllers\OrganizerSurveyQrController;
 use Modules\Surveys\Http\Controllers\OrganizerSurveyResultsController;
 use Modules\Surveys\Http\Controllers\OrganizerTrendsController;
 use Modules\Surveys\Http\Controllers\RespondController;
@@ -88,6 +89,9 @@ Route::prefix('encuestas')
         Route::post('{survey}/enviar', [OrganizerSurveyController::class, 'send'])->whereUuid('survey')->name('manage.send');
         Route::post('{survey}/descartar', [OrganizerSurveyController::class, 'dismiss'])->whereUuid('survey')->name('manage.dismiss');
         Route::post('{survey}/cerrar', [OrganizerSurveyController::class, 'close'])->whereUuid('survey')->name('manage.close');
+        // No extension in the path: the web server serves .svg and .png paths as static files
+        Route::get('{survey}/qr', OrganizerSurveyQrController::class)
+            ->whereUuid('survey')->middleware([KeepOutOfSearchEngines::class, 'throttle:30,1'])->name('manage.qr');
         // A file sent as an answer, through a signed link to whoever may see the results
         Route::get('archivos/{file}', [AnswerFileController::class, 'show'])->whereUuid('file')->middleware('signed')->name('files.show');
     });

@@ -37,6 +37,7 @@ final class SurveyHeaderActions
             self::menu([
                 self::previewInMenu(),
                 self::resultsInMenu(),
+                SurveyActions::qrCode(),
                 SurveyActions::renewPublicLink(),
                 SurveyActions::duplicate(),
                 SurveyActions::saveAsTemplate(),
@@ -70,6 +71,7 @@ final class SurveyHeaderActions
                 EditAction::make('edit_more')
                     ->color('gray')
                     ->visible(static fn (SurveyModel $record): bool => self::isPendingReview($record)),
+                SurveyActions::qrCode(),
                 SurveyActions::renewPublicLink(),
                 SurveyActions::duplicate(),
                 SurveyActions::saveAsTemplate(),

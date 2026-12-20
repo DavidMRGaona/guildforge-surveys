@@ -66,7 +66,7 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
     {
         yield 'draft' => [SurveyStatus::Draft, ['preview', 'open', ['duplicate', 'save_as_template', 'delete']], 'open'];
         yield 'pending review' => [SurveyStatus::PendingReview, ['preview', 'approve', 'reject', ['results_more', 'duplicate', 'save_as_template', 'delete']], 'approve'];
-        yield 'open' => [SurveyStatus::Open, ['results', 'close', ['preview_more', 'renew_public_link', 'duplicate', 'save_as_template', 'delete']], 'results'];
+        yield 'open' => [SurveyStatus::Open, ['results', 'close', ['preview_more', 'qr_code', 'renew_public_link', 'duplicate', 'save_as_template', 'delete']], 'results'];
         yield 'closed' => [SurveyStatus::Closed, ['results', ['preview_more', 'duplicate', 'save_as_template', 'delete']], 'results'];
     }
 
@@ -92,7 +92,7 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
     {
         yield 'draft' => [SurveyStatus::Draft, ['preview', 'edit', ['duplicate', 'save_as_template']], 'edit'];
         yield 'pending review' => [SurveyStatus::PendingReview, ['preview', 'approve', 'reject', ['results_more', 'edit_more', 'duplicate', 'save_as_template']], 'approve'];
-        yield 'open' => [SurveyStatus::Open, ['results', 'edit', ['preview_more', 'renew_public_link', 'duplicate', 'save_as_template']], 'edit'];
+        yield 'open' => [SurveyStatus::Open, ['results', 'edit', ['preview_more', 'qr_code', 'renew_public_link', 'duplicate', 'save_as_template']], 'edit'];
         yield 'closed' => [SurveyStatus::Closed, ['results', 'edit', ['preview_more', 'duplicate', 'save_as_template']], 'edit'];
     }
 
@@ -161,7 +161,7 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
 
         $page = Livewire::test(ViewSurvey::class, ['record' => $survey->id()->value]);
 
-        $this->assertSame(['results', ['preview_more']], $this->layout($page));
+        $this->assertSame(['results', ['preview_more', 'qr_code']], $this->layout($page));
         $this->assertSame(['results'], $this->highlighted($page));
     }
 
@@ -244,7 +244,7 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
             ->callAction('open');
 
         $this->assertSame(SurveyStatus::Open->value, SurveyModel::query()->findOrFail($survey->id()->value)->status);
-        $this->assertSame(['results', 'close', ['preview_more', 'duplicate', 'save_as_template', 'delete']], $this->layout($page));
+        $this->assertSame(['results', 'close', ['preview_more', 'qr_code', 'duplicate', 'save_as_template', 'delete']], $this->layout($page));
     }
 
     /**

@@ -28,6 +28,8 @@ export interface OrganizedSurvey {
     invited: number | null;
     /** While open, the absolute address to answer; it only works for the people invited. */
     respondUrl: string | null;
+    /** While open, that address drawn as a QR code (SVG; `?formato=png` downloads a PNG). */
+    qrUrl: string | null;
     /** Only while it can still be sent (a draft, offered, scheduled or rejected). */
     sendUrl: string | null;
     /** Prepared before its subject ends: whether it goes out by itself then, and how much later. */

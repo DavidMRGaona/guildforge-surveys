@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import { router } from '@inertiajs/vue3';
 import OrganizedSurveysList from '../../resources/js/components/OrganizedSurveysList.vue';
 import ProfilePendingSurveysSection from '../../resources/js/components/profile/ProfilePendingSurveysSection.vue';
@@ -18,6 +18,7 @@ function survey(overrides: Partial<OrganizedSurvey>): OrganizedSurvey {
         audienceSize: 0,
         invited: null,
         respondUrl: null,
+        qrUrl: null,
         sendUrl: '/encuestas/s-1/enviar',
         sendOnEnd: false,
         sendDelayHours: 0,
@@ -46,6 +47,7 @@ describe('OrganizedSurveysList', () => {
             audienceSize: 4,
             invited: 4,
             respondUrl: 'https://example.test/encuestas/s-1',
+            qrUrl: 'https://example.test/encuestas/s-1/qr',
             ...overrides,
         });
     }
@@ -125,6 +127,67 @@ describe('OrganizedSurveysList', () => {
             'No se ha podido copiar. Este es el enlace: https://example.test/encuestas/s-1'
         );
         expect(wrapper.get('[data-testid="copy-link"]').text()).toBe('Copiar enlace');
+    });
+
+    function mountWithDialog(surveys: OrganizedSurvey[]): VueWrapper {
+        // jsdom draws no modal: opening and closing only need to be called
+        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement): void {
+            this.open = true;
+        };
+        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement): void {
+            this.open = false;
+        };
+
+        return mount(OrganizedSurveysList, {
+            props: { surveys },
+            global: { stubs: { teleport: true } },
+        });
+    }
+
+    it('draws the QR code of an open survey only once asked', async () => {
+        const wrapper = mountWithDialog([open()]);
+
+        expect(wrapper.find('[data-testid="qr-image"]').exists()).toBe(false);
+
+        await wrapper.get('[data-testid="show-qr"]').trigger('click');
+
+        const image = wrapper.get('[data-testid="qr-image"]');
+        expect(image.attributes('src')).toBe('https://example.test/encuestas/s-1/qr');
+        expect(image.attributes('alt')).toBe(
+            'Código QR que lleva a la encuesta «Valora la partida»'
+        );
+        expect(wrapper.get('[data-testid="qr-download"]').attributes('href')).toBe(
+            'https://example.test/encuestas/s-1/qr?formato=png'
+        );
+        expect(wrapper.get('[data-testid="qr-dialog"]').text()).toContain(
+            'https://example.test/encuestas/s-1'
+        );
+    });
+
+    it('stops showing the code once the dialog closes', async () => {
+        const wrapper = mountWithDialog([open()]);
+        await wrapper.get('[data-testid="show-qr"]').trigger('click');
+
+        await wrapper.get('[data-testid="qr-dialog"]').trigger('close');
+
+        expect(wrapper.find('[data-testid="qr-image"]').exists()).toBe(false);
+    });
+
+    it('says so when the code cannot be drawn', async () => {
+        const wrapper = mountWithDialog([open()]);
+        await wrapper.get('[data-testid="show-qr"]').trigger('click');
+
+        await wrapper.get('[data-testid="qr-image"]').trigger('error');
+
+        expect(wrapper.get('[role="alert"]').text()).toBe(
+            'No se ha podido dibujar el código QR. Cierra y vuelve a intentarlo en un momento.'
+        );
+    });
+
+    it('offers no QR code for a survey that is not open', () => {
+        const wrapper = mount(OrganizedSurveysList, { props: { surveys: [survey({})] } });
+
+        expect(wrapper.find('[data-testid="show-qr"]').exists()).toBe(false);
     });
 
     it('offers no link for a survey that is not open', () => {

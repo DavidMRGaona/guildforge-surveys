@@ -5,7 +5,7 @@ summary: Envía, edita o programa la encuesta que se prepara cuando termina una 
 category: community
 audience: site
 order: 42
-keywords: [encuesta al terminar, copiar enlace, enlace para responder, preguntas enviadas, a quién se ha avisado, encuestas de la mesa, encuestas del torneo, encuestas del evento, encuestas de la campaña, encuestas de la sesión, enviar encuesta, organizador, organizar, director, mi mesa, mi torneo, mi evento, programar encuesta, preparar encuesta, no enviar, valoración de la partida, plantilla]
+keywords: [encuesta al terminar, copiar enlace, enlace para responder, código qr, qr, mostrar qr, escanear, preguntas enviadas, a quién se ha avisado, encuestas de la mesa, encuestas del torneo, encuestas del evento, encuestas de la campaña, encuestas de la sesión, enviar encuesta, organizador, organizar, director, mi mesa, mi torneo, mi evento, programar encuesta, preparar encuesta, no enviar, valoración de la partida, plantilla]
 related: [surveys.organizer-questions, surveys.organizer-polls, surveys.organizer-results]
 conditions:
   capabilities: [surveys.organizes_surveys]
@@ -36,6 +36,8 @@ Una encuesta **Programada** sale sola en la fecha que indica **Se enviará el �
 No hace falta repartir ningún enlace: al enviarla, se avisa a cada persona invitada, y cada una lo recibe según sus preferencias de avisos. En la encuesta abierta verás **Se ha avisado a las N personas invitadas**. Si aún queda alguien por avisar, esa línea no sale hasta que se haya avisado a todas.
 
 Si quieres recordarla por otro canal (el grupo de la mesa, por ejemplo), pulsa **Copiar enlace**: copia la dirección para responder y el botón pasa a **Copiado**. Ese enlace solo sirve a las personas invitadas que tienen cuenta; quien no la tiene responde con el enlace personal que le llegó por correo, y cualquier otra persona no podrá responder con él.
+
+Para que la escaneen al terminar la partida, pulsa **Mostrar QR**: aparece el código QR de ese mismo enlace, con la dirección debajo para quien no pueda escanearlo. Con **Descargar PNG** te lo guardas como imagen para imprimirlo o mandarlo. Vale lo mismo que el enlace: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona. Cuando la encuesta se cierra, el código ya no sirve para responder.
 
 Para ver qué preguntas enviaste, pulsa **Resultados**. Si es anónima y sigue abierta, o aún no tiene respuestas suficientes, los resultados no se muestran para no delatar a nadie, pero sí la lista de **Preguntas enviadas**, con sus opciones y sin ninguna respuesta.
 
