@@ -217,6 +217,15 @@ export default {
             copy_link_error: 'No se ha podido copiar. Este es el enlace: {url}',
             copy_link_hint:
                 'El enlace para responder solo sirve a las personas invitadas que tienen cuenta; quien no la tiene responde con el enlace de su correo. Cópialo si quieres recordárselo por otro canal.',
+            show_qr: 'Mostrar QR',
+            qr_title: 'Código QR para responder',
+            qr_alt: 'Código QR que lleva a la encuesta «{title}»',
+            qr_hint:
+                'Lleva al mismo enlace que «Copiar enlace»: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona.',
+            qr_error:
+                'No se ha podido dibujar el código QR. Cierra y vuelve a intentarlo en un momento.',
+            qr_download: 'Descargar PNG',
+            qr_close: 'Cerrar',
             send: 'Enviar',
             send_now: 'Enviar ahora',
             edit: 'Editar',

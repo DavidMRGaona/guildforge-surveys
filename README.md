@@ -62,6 +62,14 @@ Mientras el módulo del sujeto aún no lo ofrece como encuestable (por ejemplo, 
 
 La ficha del sujeto, en su propio módulo, enlaza con sus encuestas a través del contrato del core `SurveySubjectLinksInterface`, que este módulo implementa: a quien lo organiza, con la página de encuestas del sujeto; a cada participante, con su encuesta mientras puede responderla y con sus resultados cuando la encuesta los comparte con quien responde (con las mismas reglas que la página de respuesta). Sin este módulo, la ficha no muestra nada.
 
+## Código QR
+
+Una encuesta que admite respuestas tiene su código QR, dibujado con el generador del core (negro sobre blanco, corrección Quartile). Lleva la dirección que ya se comparte, así que no abre ninguna puerta: quién responde lo sigue decidiendo la ruta que abre.
+
+- **Panel**: «Código QR» en el menú «⋯» de la edición y de la vista, para quien puede ver la encuesta. Muestra el código y su dirección, y lo descarga en SVG o en PNG de 512, 1024 o 2048 píxeles. Lleva el enlace público si la encuesta lo tiene, y si no la dirección con cuenta. Al descargar se dibuja otra vez con la dirección de ese momento. Se puede usar en una impersonación de solo lectura.
+- **Web**: «Mostrar QR» junto a «Copiar enlace» en cada encuesta abierta de quien organiza. Lleva la misma dirección con cuenta que copia ese botón, nunca el enlace público, que reparte el panel. La imagen se pide a `GET /encuestas/{id}/qr` (`surveys.manage.qr`, `?formato=png` para descargar un PNG de 1024 píxeles) solo al abrir el diálogo. La ruta comprueba en cada petición que la persona gestiona el sujeto, responde 404 si la encuesta no admite respuestas, no se guarda en caché (`no-store, private`), no se indexa y tiene un límite de 30 por minuto. No lleva extensión porque el servidor web sirve como estáticos las rutas `.svg` y `.png`.
+- Renovar el enlace público deja sin servicio los códigos ya impresos con el anterior, y al cerrar la encuesta el código ya no sirve para responder.
+
 ## Duplicar y guardar como plantilla
 
 Para repetir una encuesta sin montarla a mano:

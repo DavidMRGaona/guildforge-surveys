@@ -6,6 +6,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import { VENUE_TIMEZONE } from '@/utils/datetime';
 import type { OrganizedSurvey, OrganizedSurveyStatus } from '../types/Manage';
+import SurveyQrDialog from './SurveyQrDialog.vue';
 import { BADGE_CLASS, CARD_CLASS, LINK_ACTION_CLASS } from './styles';
 
 const props = withDefaults(
@@ -65,6 +66,15 @@ function copyStatus(survey: OrganizedSurvey): string {
 }
 
 onBeforeUnmount(() => clearTimeout(copiedTimer));
+
+// The code of the survey last shown, kept while the dialog closes so it does not empty first
+const qrSurvey = ref<OrganizedSurvey | null>(null);
+const qrOpen = ref(false);
+
+function showQr(survey: OrganizedSurvey): void {
+    qrSurvey.value = survey;
+    qrOpen.value = true;
+}
 
 // The organizer's own draft is thrown away; an offered survey is simply not sent
 const dismissIsDiscard = computed(() => dismissing.value?.status === 'draft');
@@ -267,6 +277,16 @@ function confirmClose(): void {
                     }}
                 </BaseButton>
                 <BaseButton
+                    v-if="survey.qrUrl && survey.respondUrl"
+                    variant="secondary"
+                    size="sm"
+                    class="w-full sm:w-auto"
+                    data-testid="show-qr"
+                    @click="showQr(survey)"
+                >
+                    {{ t('surveys.manage.show_qr') }}
+                </BaseButton>
+                <BaseButton
                     variant="secondary"
                     size="sm"
                     class="w-full sm:w-auto"
@@ -327,6 +347,13 @@ function confirmClose(): void {
             </div>
         </li>
     </ul>
+
+    <SurveyQrDialog
+        v-model="qrOpen"
+        :title="qrSurvey?.title ?? ''"
+        :qr-url="qrSurvey?.qrUrl ?? ''"
+        :respond-url="qrSurvey?.respondUrl ?? ''"
+    />
 
     <ConfirmDialog
         v-model="dismissOpen"

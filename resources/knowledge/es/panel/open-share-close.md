@@ -1,11 +1,11 @@
 ---
 id: surveys.panel.open-share-close
 title: Abrir, compartir y cerrar una encuesta
-summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enlace público, ciérrala, repítela o bórrala.
+summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enlace público o su código QR, ciérrala, repítela o bórrala.
 category: content
 audience: panel
 order: 66
-keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
@@ -43,6 +43,16 @@ Con **Enlace público** activado, se puede responder sin cuenta desde un enlace 
 - **Abierto**: cualquiera con el enlace responde, sin dar nada y tantas veces como quiera. Cómodo, pero no impide votar varias veces.
 
 Mientras la encuesta admite respuestas, su ficha muestra el **Enlace para compartir** con **Copiar enlace**. Si el enlace ha llegado donde no debía, pulsa **Cambiar el enlace**, marca la casilla y confirma: el anterior deja de funcionar al momento, y las respuestas y los enlaces personales ya enviados se conservan.
+
+## Código QR
+
+Mientras la encuesta admite respuestas, el menú **⋯** de su ficha tiene **Código QR**: muestra el código y la dirección que lleva, y lo descarga en el **Formato** que elijas (SVG para imprimir a cualquier tamaño, o PNG de 512, 1024 o 2048 píxeles). Sirve para un cartel, una diapositiva o la pantalla de un evento.
+
+- Con **Enlace público**, lleva al enlace público: responde quien lo escanee, según lo elegido en **Quién responde con el enlace**.
+- Sin él, lleva a la encuesta con cuenta: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona.
+
+> [!WARNING]
+> Al pulsar **Cambiar el enlace**, los códigos QR ya impresos con el enlace anterior dejan de funcionar: descarga el nuevo. Cuando la encuesta se cierra, el código ya no sirve para responder.
 
 ## Vista previa
 

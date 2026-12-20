@@ -22,6 +22,7 @@ namespace Modules\Surveys\Application\Contracts;
  *     audienceSize: int,
  *     invited: ?int,
  *     respondUrl: ?string,
+ *     qrUrl: ?string,
  *     sendUrl: ?string,
  *     sendOnEnd: bool,
  *     sendDelayHours: int,

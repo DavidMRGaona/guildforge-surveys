@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Filament\Actions;
 
+use App\Application\QrCodes\Enums\QrCodeFormat;
+use App\Filament\Impersonation\ReadOnlyActions;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -12,13 +14,19 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Image;
+use Filament\Schemas\Components\Text;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Js;
+use Illuminate\Support\Str;
 use Modules\Surveys\Application\DTOs\Results\AvailabilityResultDTO;
 use Modules\Surveys\Application\Exceptions\SubjectCancelledException;
 use Modules\Surveys\Application\Services\AvailabilityDateService;
 use Modules\Surveys\Application\Services\ResultsService;
 use Modules\Surveys\Application\Services\SurveyDuplicationService;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
+use Modules\Surveys\Application\Services\SurveyQrCodes;
 use Modules\Surveys\Application\Services\SurveyReviewService;
 use Modules\Surveys\Domain\Enums\SurveyKind;
 use Modules\Surveys\Domain\Enums\SurveyStatus;
@@ -31,6 +39,8 @@ use Modules\Surveys\Filament\Resources\SurveyTemplateResource;
 use Modules\Surveys\Filament\Support\SubjectCopyTargets;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Actions shared by the survey list, the edit page and the read-only page.
@@ -169,6 +179,26 @@ final class SurveyActions
 
                 return "window.navigator.clipboard.writeText({$url}); \$tooltip({$message}, { theme: \$store.theme, timeout: 2000 })";
             });
+    }
+
+    /**
+     * The address already shared, drawn to show on a screen or put on a poster (surveys#175): the
+     * public link while the survey has one, the signed-in address otherwise. Downloading changes
+     * nothing, so a read-only impersonation may use it too.
+     */
+    public static function qrCode(): Action
+    {
+        return ReadOnlyActions::allow(Action::make('qr_code')
+            ->label(__('surveys::filament.qr_code.action'))
+            ->icon('heroicon-o-qr-code')
+            ->color('gray')
+            ->modalHeading(__('surveys::filament.qr_code.heading'))
+            ->modalWidth(Width::Medium)
+            ->modalSubmitActionLabel(__('surveys::filament.qr_code.download'))
+            ->schema(static fn (SurveyModel $record): array => self::qrCodeSchema($record))
+            ->visible(static fn (SurveyModel $record): bool => self::qrCodeUrl($record) !== null)
+            ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('view', $record) === true)
+            ->action(static fn (SurveyModel $record, array $data): ?StreamedResponse => self::downloadQrCode($record, is_string($data['format'] ?? null) ? $data['format'] : '')));
     }
 
     /**
@@ -390,6 +420,100 @@ final class SurveyActions
         }
 
         Notification::make()->success()->title(__("surveys::filament.review.{$done}"))->send();
+    }
+
+    private static function qrCodeUrl(SurveyModel $record): ?string
+    {
+        return app(SurveyQrCodes::class)->shareUrl(SurveyId::fromString($record->id));
+    }
+
+    /**
+     * The code as it will be scanned, where it leads and who answers there, and the file to take.
+     *
+     * @return list<Component>
+     */
+    private static function qrCodeSchema(SurveyModel $record): array
+    {
+        $url = self::qrCodeUrl($record);
+        $preview = $url === null ? null : self::qrCodePreview($url);
+        $public = SurveyResource::publicLinkUrl($record) !== null;
+
+        return [
+            Image::make($preview ?? '', __('surveys::filament.qr_code.preview_alt'))
+                ->imageSize(240)
+                ->visible($preview !== null),
+            Text::make(__('surveys::filament.qr_code.render_failed'))
+                ->color('danger')
+                ->visible($preview === null),
+            Text::make($url ?? '')
+                ->extraAttributes(['class' => 'break-all font-mono']),
+            Text::make(__($public ? 'surveys::filament.qr_code.public_help' : 'surveys::filament.qr_code.account_help')),
+            Select::make('format')
+                ->label(__('surveys::filament.qr_code.format'))
+                ->options(self::qrCodeFormats())
+                ->default('png-1024')
+                ->native(false)
+                ->selectablePlaceholder(false)
+                ->required(),
+        ];
+    }
+
+    private static function qrCodePreview(string $url): ?string
+    {
+        try {
+            return app(SurveyQrCodes::class)->render($url, QrCodeFormat::Svg)->dataUri();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function qrCodeFormats(): array
+    {
+        $formats = ['svg' => (string) __('surveys::filament.qr_code.formats.svg')];
+        foreach (SurveyQrCodes::PNG_SIZES as $size) {
+            $formats['png-'.$size] = (string) __('surveys::filament.qr_code.formats.png', ['size' => $size]);
+        }
+
+        return $formats;
+    }
+
+    /**
+     * Drawn again on download, from the address the survey has now: a link renewed or a survey
+     * closed while the dialog was open never ends up in the file.
+     */
+    private static function downloadQrCode(SurveyModel $record, string $format): ?StreamedResponse
+    {
+        $url = self::qrCodeUrl($record);
+        if ($url === null || ! array_key_exists($format, self::qrCodeFormats())) {
+            Notification::make()->danger()->title(__('surveys::filament.qr_code.unavailable'))->send();
+
+            return null;
+        }
+
+        $isSvg = $format === 'svg';
+        $size = $isSvg ? SurveyQrCodes::SVG_SIZE : (int) Str::after($format, 'png-');
+
+        try {
+            $image = app(SurveyQrCodes::class)->render($url, $isSvg ? QrCodeFormat::Svg : QrCodeFormat::Png, $size);
+        } catch (Throwable $exception) {
+            report($exception);
+            Notification::make()->danger()->title(__('surveys::filament.qr_code.render_failed'))->send();
+
+            return null;
+        }
+
+        return response()->streamDownload(
+            static function () use ($image): void {
+                echo $image->contents;
+            },
+            app(SurveyQrCodes::class)->fileName($record->title, $image, $size),
+            ['Content-Type' => $image->mimeType()],
+        );
     }
 
     /**
