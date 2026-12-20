@@ -28,7 +28,7 @@ Las encuestas avisan por correo en cada paso importante. Esta tabla resume todos
 
 ## Adaptar la invitación y el recordatorio
 
-Quien puede cambiar el contenido de los correos adapta **Nueva encuesta** y **Recordatorio** en **Sistema** → **Configuración** → **Contenido de los correos**, cada uno por separado: por ejemplo, para explicar por qué importa responder o para qué se usarán las respuestas.
+Quien puede cambiar el contenido de los correos adapta **Invitación a una encuesta** y **Recordatorio de una encuesta** en **Sistema** → **Configuración** → **Contenido de los correos**, cada uno por separado: por ejemplo, para explicar por qué importa responder o para qué se usarán las respuestas.
 
 - **Se puede cambiar**: el asunto, un texto de la asociación (sin cambiarlo, el correo no lleva ninguno), la despedida y hasta dos botones extra.
 - **Se mantiene siempre**: el saludo, la línea con el título de la encuesta, la fecha de cierre, si es anónima o no, y el botón **Responder la encuesta**, que lleva el enlace personal de quien responde sin cuenta.

@@ -10,6 +10,8 @@ use App\Domain\Mail\Content\MailButton;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\EscapesMarkdown;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,6 +20,7 @@ use Modules\Surveys\Notifications\EditableMails\SurveyReminderEditableMail;
 use Modules\Surveys\Notifications\SurveyInvitation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Time\UsesUtcStorage;
 
 /**
  * The invitation and the reminder of a survey are two editable mails (surveys#174): the
@@ -26,6 +29,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class SurveyInvitationEditableMailTest extends ModuleTestCase
 {
+    use UsesUtcStorage;
+
     protected ?string $moduleName = 'surveys';
 
     protected bool $autoEnableModule = true;
@@ -236,6 +241,17 @@ final class SurveyInvitationEditableMailTest extends ModuleTestCase
 
         $this->assertNotNull($mail->preview(null, null)->subject);
         $this->assertNull($this->app->make(MailContentStoreInterface::class)->find(SurveyReminderEditableMail::KEY));
+    }
+
+    public function test_preview_closes_at_eight_in_the_evening_on_the_sites_clock(): void
+    {
+        // Stored in UTC, shown in Madrid (the default display zone): one hour apart in winter
+        $this->useUtcStorage();
+        $this->travelTo(new DateTimeImmutable('2027-01-10 12:00:00', new DateTimeZone('UTC')));
+
+        $html = (string) $this->app->make(SurveyInvitationEditableMail::class)->preview(null, null)->render();
+
+        $this->assertStringContainsString(e(__('surveys::emails.closes_at', ['date' => '17/01/2027 20:00'])), $html);
     }
 
     private function invitation(bool $reminder = false, bool $anonymous = false, ?string $closesAt = self::CLOSES_AT): SurveyInvitation

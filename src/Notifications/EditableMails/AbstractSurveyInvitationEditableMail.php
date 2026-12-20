@@ -97,7 +97,8 @@ abstract readonly class AbstractSurveyInvitationEditableMail implements Editable
             url: $toAddress
                 ? route('surveys.guest', [self::SAMPLE_SURVEY_ID, self::SAMPLE_TOKEN])
                 : route('surveys.respond', self::SAMPLE_SURVEY_ID),
-            closesAt: $this->timezone->format(now()->addWeek()->setTime(20, 0)),
+            // A week from today at 20:00 on the site's clock, whatever the storage zone
+            closesAt: $this->timezone->format($this->timezone->today()->modify('+7 days')->setTime(20, 0)),
             anonymous: str_starts_with($variant, 'anonymous_'),
             reminder: $this->isReminder(),
             siteName: $this->branding->siteName(),
