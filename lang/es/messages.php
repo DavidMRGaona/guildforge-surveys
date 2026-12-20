@@ -272,4 +272,20 @@ return [
         'label' => 'Encuestas',
         'item' => 'Encuesta',
     ],
+
+    'qr_print' => [
+        'title' => 'Código QR de «:title» (:paper)',
+        'help' => 'Imprime la hoja o guárdala como PDF desde el diálogo de impresión. Esta barra no sale en el papel.',
+        'cut_help' => 'Cuatro copias en una hoja A4: imprímela a tamaño real, sin ajustar a la página, y córtala por las líneas.',
+        'paper' => 'Papel',
+        'papers' => [
+            'a4' => 'A4',
+            'a6' => '4 × A6',
+        ],
+        'print' => 'Imprimir',
+        'sheet' => 'Hoja para imprimir, :paper',
+        'scan' => 'Escanea para responder',
+        'closes_at' => 'Puedes responder hasta el :date.',
+        'code_alt' => 'Código QR que lleva a :address',
+    ],
 ];

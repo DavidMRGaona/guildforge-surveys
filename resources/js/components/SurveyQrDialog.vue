@@ -15,6 +15,8 @@ const props = defineProps<{
     qrUrl: string;
     /** The address it carries, shown under it for whoever cannot scan. */
     respondUrl: string;
+    /** A sheet to print the code, opened in a new tab. */
+    printUrl: string;
 }>();
 
 const emit = defineEmits<{
@@ -96,6 +98,15 @@ function onBackdropClick(event: MouseEvent): void {
                 <p class="mt-4 text-sm text-base-secondary">{{ t('surveys.manage.qr_hint') }}</p>
                 <p class="mt-1 text-sm break-all text-base-primary">{{ props.respondUrl }}</p>
                 <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <a
+                        :href="props.printUrl"
+                        target="_blank"
+                        rel="noopener"
+                        :class="LINK_ACTION_CLASS"
+                        data-testid="qr-print"
+                    >
+                        {{ t('surveys.manage.qr_print') }}
+                    </a>
                     <a :href="pngUrl" download :class="LINK_ACTION_CLASS" data-testid="qr-download">
                         {{ t('surveys.manage.qr_download') }}
                     </a>

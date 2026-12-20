@@ -13,6 +13,7 @@ use Modules\Surveys\Http\Controllers\OrganizerSurveyResultsController;
 use Modules\Surveys\Http\Controllers\OrganizerTrendsController;
 use Modules\Surveys\Http\Controllers\RespondController;
 use Modules\Surveys\Http\Controllers\SurveyPreviewController;
+use Modules\Surveys\Http\Controllers\SurveyQrPrintController;
 
 /*
 |--------------------------------------------------------------------------
@@ -92,6 +93,14 @@ Route::prefix('encuestas')
         // No extension in the path: the web server serves .svg and .png paths as static files
         Route::get('{survey}/qr', OrganizerSurveyQrController::class)
             ->whereUuid('survey')->middleware([KeepOutOfSearchEngines::class, 'throttle:30,1'])->name('manage.qr');
+        // A sheet to print the code (surveys#178): the organizer's, with the address they copy, and
+        // the panel's, with the address the panel shares, each behind its own check
+        Route::get('{survey}/qr/imprimir/{paper}', [SurveyQrPrintController::class, 'organizer'])
+            ->whereUuid('survey')->whereIn('paper', ['a4', 'a6'])
+            ->middleware([KeepOutOfSearchEngines::class, 'throttle:30,1'])->name('manage.qr.print');
+        Route::get('{survey}/codigo-qr/{paper}', [SurveyQrPrintController::class, 'panel'])
+            ->whereUuid('survey')->whereIn('paper', ['a4', 'a6'])
+            ->middleware([KeepOutOfSearchEngines::class, 'throttle:30,1'])->name('qr.print');
         // A file sent as an answer, through a signed link to whoever may see the results
         Route::get('archivos/{file}', [AnswerFileController::class, 'show'])->whereUuid('file')->middleware('signed')->name('files.show');
     });

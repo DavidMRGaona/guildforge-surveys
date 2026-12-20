@@ -257,6 +257,7 @@ return [
             'png' => 'PNG de :size × :size píxeles',
         ],
         'download' => 'Descargar',
+        'print' => 'Imprimir',
         'render_failed' => 'No se ha podido dibujar el código QR. Inténtalo de nuevo en un momento.',
         'unavailable' => 'La encuesta ya no admite respuestas, así que no tiene código QR.',
     ],

@@ -225,6 +225,7 @@ export default {
             qr_error:
                 'No se ha podido dibujar el código QR. Cierra y vuelve a intentarlo en un momento.',
             qr_download: 'Descargar PNG',
+            qr_print: 'Imprimir',
             qr_close: 'Cerrar',
             send: 'Enviar',
             send_now: 'Enviar ahora',

@@ -353,6 +353,7 @@ function confirmClose(): void {
         :title="qrSurvey?.title ?? ''"
         :qr-url="qrSurvey?.qrUrl ?? ''"
         :respond-url="qrSurvey?.respondUrl ?? ''"
+        :print-url="qrSurvey?.qrPrintUrl ?? ''"
     />
 
     <ConfirmDialog

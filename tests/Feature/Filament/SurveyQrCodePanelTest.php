@@ -88,6 +88,18 @@ final class SurveyQrCodePanelTest extends ModuleTestCase
             ->assertMountedActionModalDontSee('/abierta/');
     }
 
+    public function test_the_dialog_links_the_sheet_to_print(): void
+    {
+        $this->actingAsPanelAdmin();
+        $survey = $this->survey(publicLink: true);
+        $this->lifecycle->open($survey->id(), notify: false);
+
+        Livewire::test(EditSurvey::class, ['record' => $survey->id()->value])
+            ->mountAction('qr_code')
+            ->assertMountedActionModalSeeHtml('href="'.e(route('surveys.qr.print', [$survey->id()->value, 'a4'])).'"')
+            ->assertMountedActionModalSee(__('surveys::filament.qr_code.print'));
+    }
+
     public function test_it_downloads_a_png_at_the_size_chosen(): void
     {
         $this->actingAsPanelAdmin();
