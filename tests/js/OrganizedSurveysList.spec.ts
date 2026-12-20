@@ -19,6 +19,7 @@ function survey(overrides: Partial<OrganizedSurvey>): OrganizedSurvey {
         invited: null,
         respondUrl: null,
         qrUrl: null,
+        qrPrintUrl: null,
         sendUrl: '/encuestas/s-1/enviar',
         sendOnEnd: false,
         sendDelayHours: 0,
@@ -48,6 +49,7 @@ describe('OrganizedSurveysList', () => {
             invited: 4,
             respondUrl: 'https://example.test/encuestas/s-1',
             qrUrl: 'https://example.test/encuestas/s-1/qr',
+            qrPrintUrl: 'https://example.test/encuestas/s-1/qr/imprimir/a4',
             ...overrides,
         });
     }
@@ -159,6 +161,11 @@ describe('OrganizedSurveysList', () => {
         expect(wrapper.get('[data-testid="qr-download"]').attributes('href')).toBe(
             'https://example.test/encuestas/s-1/qr?formato=png'
         );
+        const print = wrapper.get('[data-testid="qr-print"]');
+        expect(print.attributes('href')).toBe('https://example.test/encuestas/s-1/qr/imprimir/a4');
+        expect(print.attributes('target')).toBe('_blank');
+        expect(print.attributes('rel')).toBe('noopener');
+        expect(print.text()).toBe('Imprimir');
         expect(wrapper.get('[data-testid="qr-dialog"]').text()).toContain(
             'https://example.test/encuestas/s-1'
         );

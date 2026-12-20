@@ -23,6 +23,7 @@ namespace Modules\Surveys\Application\Contracts;
  *     invited: ?int,
  *     respondUrl: ?string,
  *     qrUrl: ?string,
+ *     qrPrintUrl: ?string,
  *     sendUrl: ?string,
  *     sendOnEnd: bool,
  *     sendDelayHours: int,

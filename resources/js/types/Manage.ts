@@ -30,6 +30,8 @@ export interface OrganizedSurvey {
     respondUrl: string | null;
     /** While open, that address drawn as a QR code (SVG; `?formato=png` downloads a PNG). */
     qrUrl: string | null;
+    /** While open, a sheet to print that code (A4; its toolbar switches to four A6). */
+    qrPrintUrl: string | null;
     /** Only while it can still be sent (a draft, offered, scheduled or rejected). */
     sendUrl: string | null;
     /** Prepared before its subject ends: whether it goes out by itself then, and how much later. */

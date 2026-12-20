@@ -195,6 +195,14 @@ final class SurveyActions
             ->modalHeading(__('surveys::filament.qr_code.heading'))
             ->modalWidth(Width::Medium)
             ->modalSubmitActionLabel(__('surveys::filament.qr_code.download'))
+            // The sheet to print (surveys#178), with the address this dialog shows
+            ->extraModalFooterActions(static fn (SurveyModel $record): array => [
+                Action::make('print_qr_code')
+                    ->label(__('surveys::filament.qr_code.print'))
+                    ->icon('heroicon-o-printer')
+                    ->color('gray')
+                    ->url(route('surveys.qr.print', [$record->id, 'a4']), shouldOpenInNewTab: true),
+            ])
             ->schema(static fn (SurveyModel $record): array => self::qrCodeSchema($record))
             ->visible(static fn (SurveyModel $record): bool => self::qrCodeUrl($record) !== null)
             ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('view', $record) === true)

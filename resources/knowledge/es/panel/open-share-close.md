@@ -5,7 +5,7 @@ summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enl
 category: content
 audience: panel
 order: 66
-keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, imprimir qr, a4, a6, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
@@ -47,6 +47,13 @@ Mientras la encuesta admite respuestas, su ficha muestra el **Enlace para compar
 ## Código QR
 
 Mientras la encuesta admite respuestas, el menú **⋯** de su ficha tiene **Código QR**: muestra el código y la dirección que lleva, y lo descarga en el **Formato** que elijas (SVG para imprimir a cualquier tamaño, o PNG de 512, 1024 o 2048 píxeles). Sirve para un cartel, una diapositiva o la pantalla de un evento.
+
+Para un cartel, pulsa **Imprimir** en esa misma ventana. Se abre en otra pestaña una hoja con el nombre de la asociación, el título de la encuesta, el código, la fecha de cierre y la dirección corta, para quien no pueda escanear. Arriba eliges el papel:
+
+- **A4**: una hoja con el código grande.
+- **4 × A6**: cuatro copias en una hoja A4, para cortar por las líneas y dejar una en cada mesa. Imprímela a tamaño real, sin ajustar a la página.
+
+Pulsa **Imprimir** en la barra y elige la impresora o **Guardar como PDF**. La barra no sale en el papel.
 
 - Con **Enlace público**, lleva al enlace público: responde quien lo escanee, según lo elegido en **Quién responde con el enlace**.
 - Sin él, lleva a la encuesta con cuenta: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona.
