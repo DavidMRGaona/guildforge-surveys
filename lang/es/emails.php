@@ -9,6 +9,31 @@ return [
     'anonymous' => 'La encuesta es anónima: tus respuestas no se guardan con tu nombre.',
     'named' => 'La encuesta no es anónima: tus respuestas se guardan con tu nombre.',
 
+    'editable' => [
+        'invitation' => [
+            'label' => 'Invitación a una encuesta',
+            'description' => 'Se envía a quienes pueden responder una encuesta cuando se abre, con cuenta o solo con su dirección.',
+        ],
+        'reminder' => [
+            'label' => 'Recordatorio de una encuesta',
+            'description' => 'Se envía antes de que cierre una encuesta a quienes aún no la han respondido.',
+        ],
+        'placeholders' => [
+            'name' => 'Nombre de la persona (vacío si la encuesta es anónima o no tiene cuenta)',
+            'site' => 'Nombre del sitio',
+            'title' => 'Título de la encuesta',
+            'closes_at' => 'Fecha de cierre (vacía si la encuesta no tiene)',
+        ],
+        'variants' => [
+            'named_account' => 'Con nombre, a una cuenta',
+            'named_address' => 'Con nombre, solo a una dirección',
+            'anonymous_account' => 'Anónima, a una cuenta',
+            'anonymous_address' => 'Anónima, solo a una dirección',
+        ],
+        'sample_name' => 'Ana García',
+        'sample_title' => 'Encuesta de fin de temporada',
+    ],
+
     'invitation' => [
         'subject' => 'Nueva encuesta: :title',
         'intro' => ':site te invita a responder la encuesta «:title».',
