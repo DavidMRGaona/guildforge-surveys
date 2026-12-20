@@ -8,6 +8,7 @@ use App\Application\Activity\Contracts\ActivitySourceInterface;
 use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
+use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\NavigationItemDTO;
@@ -95,6 +96,8 @@ use Modules\Surveys\Infrastructure\Services\SurveySubjectLinks;
 use Modules\Surveys\Listeners\OfferSurveyWhenSubjectEnds;
 use Modules\Surveys\Listeners\RememberPendingSubjectEnd;
 use Modules\Surveys\Listeners\WithdrawSurveysWhenSubjectIsCancelled;
+use Modules\Surveys\Notifications\EditableMails\SurveyInvitationEditableMail;
+use Modules\Surveys\Notifications\EditableMails\SurveyReminderEditableMail;
 use Modules\Surveys\Notifications\SurveyMailCategories;
 use Modules\Surveys\Policies\SurveyPolicy;
 use Modules\Surveys\Policies\SurveyTemplatePolicy;
@@ -429,6 +432,17 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerMailCategories(): array
     {
         return SurveyMailCategories::all();
+    }
+
+    /**
+     * The mails the association may adapt from the panel (surveys#174): the invitation and the
+     * reminder. The module's other mails go to organizers and reviewers and stay as they are.
+     *
+     * @return list<class-string<EditableMailInterface>>
+     */
+    public function registerEditableMails(): array
+    {
+        return [SurveyInvitationEditableMail::class, SurveyReminderEditableMail::class];
     }
 
     /**

@@ -5,8 +5,8 @@ summary: Qué correos y avisos de la campana envían las encuestas, a quién y c
 category: content
 audience: panel
 order: 68
-keywords: [correo, correos, email, campana, aviso, avisos, notificación, invitación, recordatorio, resumen, resumen al cerrar, rechazo, aprobada, fecha elegida, anuncio, canales, no me llega]
-related: [surveys.panel.open-share-close, surveys.panel.review, surveys.panel.settings]
+keywords: [correo, correos, contenido de los correos, personalizar correos, email, campana, aviso, avisos, notificación, invitación, recordatorio, resumen, resumen al cerrar, rechazo, aprobada, fecha elegida, anuncio, canales, no me llega]
+related: [surveys.panel.open-share-close, surveys.panel.review, surveys.panel.settings, core.panel.mail-content]
 conditions:
   permissions:
     any: ['surveys:surveys.manage', 'surveys:surveys.moderate']
@@ -25,6 +25,15 @@ Las encuestas avisan por correo en cada paso importante. Esta tabla resume todos
 | **Encuesta aprobada** o **rechazada** | Quien la organiza | Al revisarla (el rechazo lleva el motivo) |
 | **Resultados de la encuesta** | Quienes organizan y quien la creó (y, si los ajustes lo piden, quien puede ver resultados) | Al cerrarse, si tiene **Resumen por correo al cerrar** |
 | **Fecha elegida** | Quienes recibieron el sondeo de disponibilidad o lo respondieron con su cuenta | Al fijar la fecha |
+
+## Adaptar la invitación y el recordatorio
+
+Quien puede cambiar el contenido de los correos adapta **Nueva encuesta** y **Recordatorio** en **Sistema** → **Configuración** → **Contenido de los correos**, cada uno por separado: por ejemplo, para explicar por qué importa responder o para qué se usarán las respuestas.
+
+- **Se puede cambiar**: el asunto, un texto de la asociación (sin cambiarlo, el correo no lleva ninguno), la despedida y hasta dos botones extra.
+- **Se mantiene siempre**: el saludo, la línea con el título de la encuesta, la fecha de cierre, si es anónima o no, y el botón **Responder la encuesta**, que lleva el enlace personal de quien responde sin cuenta.
+- **Marcadores**: el nombre de la persona, el nombre del sitio, el título de la encuesta y su fecha de cierre. El nombre sale vacío en las encuestas anónimas y para quien no tiene cuenta, y la fecha de cierre en las encuestas que no tienen.
+- **Vista previa**: muestra cada versión del correo (con nombre o anónima, a una cuenta o solo a una dirección) con datos de ejemplo.
 
 ## Qué correos puede dejar de recibir cada persona
 
