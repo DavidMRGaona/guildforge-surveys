@@ -22,7 +22,7 @@ En el menú lateral, abre **Sistema**, elige **Configuración** y después **Enc
 En **Encuestas al terminar** hay una parte por cada tipo de actividad que ofrecen los módulos instalados (mesa, campaña, torneo, evento…). En cada una:
 
 1. Elige la **Plantilla** con la que se crea la encuesta. Sin plantilla, no sale ninguna.
-2. En **Plantilla por sistema de juego**, pulsa **Añadir sistema de juego** para dar a un juego su propia plantilla. Si el sistema de juego está en la lista, se usa la suya; si no, la de arriba.
+2. En **Plantilla por sistema de juego**, pulsa **Añadir sistema de juego** para dar a un juego su propia plantilla. Si el sistema de juego está en la lista, se usa la suya y, si no, la de arriba.
 3. Activa **Enviar sola al terminar** para que salga sin esperar a nadie, y elige en **Enviar a las … horas de terminar** cuándo (con 0, en cuanto termina). Si no, se avisa a quien la organiza para que la envíe con un clic.
 4. Elige los **Días abierta** de sus encuestas y marca **Anónima** si no deben guardar quién respondió qué.
 

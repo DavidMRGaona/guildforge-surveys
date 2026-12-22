@@ -11,7 +11,7 @@ conditions:
   permissions:
     any: ['surveys:surveys.manage', 'surveys:surveys.view_results']
 ---
-Elegir bien el tipo de pregunta hace que responder sea fácil y que los resultados se puedan leer de un vistazo. Esta tabla resume todos; debajo está el detalle de cada uno.
+Elegir bien el tipo de pregunta hace que responder sea fácil y que los resultados se puedan leer de un vistazo. Esta tabla resume todos. Debajo está el detalle de cada uno.
 
 | Tipo | Para preguntar… | Resultados | Tendencias |
 |---|---|---|---|
@@ -42,28 +42,28 @@ En los resultados salen en una lista. En las encuestas anónimas, la lista solo 
 - **Casillas**: se marcan todas las que se quiera. Los porcentajes se cuentan sobre quienes respondieron, así que pueden sumar más de 100 %.
 - **Desplegable**: como la opción única, pero en una lista que se abre. Para listas largas, como los sistemas de juego.
 
-Las tres necesitan al menos dos **Opciones**. Con **Permitir «Otra» con texto libre**, quien responde puede escribir su propia opción; en los resultados, lo escrito sale aparte, en **Lo escrito en «Otra»**.
+Las tres necesitan al menos dos **Opciones**. Con **Permitir "Otra" con texto libre**, quien responde puede escribir su propia opción. En los resultados, lo escrito sale aparte, en **Lo escrito en "Otra"**.
 
 La **Opción única** y el **Desplegable** pueden decidir a qué sección se va después (mira la guía de secciones y saltos), y las tres pueden puntuar en un cuestionario.
 
 ## Grados y notas
 
-- **Escala lineal**: un número entre **Desde** (0 o 1) y **Hasta** (de 2 a 10). Pon una **Etiqueta del mínimo** y una **Etiqueta del máximo** (por ejemplo, «Nada» y «Muchísimo») para que se entienda qué significa cada extremo.
+- **Escala lineal**: un número entre **Desde** (0 o 1) y **Hasta** (de 2 a 10). Pon una **Etiqueta del mínimo** y una **Etiqueta del máximo** (por ejemplo, "Nada" y "Muchísimo") para que se entienda qué significa cada extremo.
 - **Valoración con estrellas**: de 3 a 10 estrellas, elegidas en **Número de estrellas**.
 
 En los resultados se ve cuántos eligieron cada valor, con la **Media** y la **Mediana**. Son las preguntas que mejor funcionan en las tendencias.
 
 ## Cuadrícula de opción única
 
-Varias **Filas** (lo que se valora) con las mismas **Columnas** (la escala). Por ejemplo, filas «Ambientación», «Reglas» y «Ritmo», y columnas «Mal», «Bien» y «Muy bien». En cada fila se elige una columna. Necesita una fila y dos columnas como mínimo, y si es obligatoria hay que responder todas las filas.
+Varias **Filas** (lo que se valora) con las mismas **Columnas** (la escala). Por ejemplo, filas "Ambientación", "Reglas" y "Ritmo", y columnas "Mal", "Bien" y "Muy bien". En cada fila se elige una columna. Necesita una fila y dos columnas como mínimo, y si es obligatoria hay que responder todas las filas.
 
 ## Ordenar
 
-Quien responde coloca todas las opciones de la que más le gusta a la que menos, tocándolas en orden y ajustando con flechas o arrastrando. Admite de 2 a 10 opciones. En los resultados, cada primer puesto suma tantos puntos como opciones hay, el segundo uno menos y así hasta el último, que suma 1; también se ve la posición media, donde 1 es la mejor.
+Quien responde coloca todas las opciones de la que más le gusta a la que menos, tocándolas en orden y ajustando con flechas o arrastrando. Admite de 2 a 10 opciones. En los resultados, cada primer puesto suma tantos puntos como opciones hay, el segundo uno menos y así hasta el último, que suma 1. También se ve la posición media, donde 1 es la mejor.
 
 ## Fecha y hora
 
-Un día o una hora, con su selector. Útil para «¿Cuándo empezaste a jugar?» o «¿A qué hora te viene bien?». Para elegir entre varias fechas propuestas, usa mejor un sondeo de disponibilidad.
+Un día o una hora, con su selector. Útil para "¿Cuándo empezaste a jugar?" o "¿A qué hora te viene bien?". Para elegir entre varias fechas propuestas, usa mejor un sondeo de disponibilidad.
 
 ## Archivo
 

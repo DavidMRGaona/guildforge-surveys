@@ -63,7 +63,7 @@ describe('OrganizedSurveysList', () => {
 
         const line = wrapper.get('[data-testid="invited"]');
         expect(line.text()).toBe(
-            'Se ha avisado a las 4 personas invitadas; cada una lo recibe según sus preferencias de avisos.'
+            'Se ha avisado a las 4 personas invitadas. Cada una lo recibe según sus preferencias de avisos.'
         );
         expect(line.text()).not.toMatch(/correo|campana/i);
     });
@@ -74,7 +74,7 @@ describe('OrganizedSurveysList', () => {
         });
 
         expect(wrapper.get('[data-testid="invited"]').text()).toBe(
-            'Se ha avisado a la persona invitada; lo recibe según sus preferencias de avisos.'
+            'Se ha avisado a la persona invitada. Lo recibe según sus preferencias de avisos.'
         );
     });
 
@@ -100,7 +100,7 @@ describe('OrganizedSurveysList', () => {
         expect(button.text()).toBe('Copiar enlace');
         const hint = wrapper.get(`#${button.attributes('aria-describedby') ?? 'missing'}`);
         expect(hint.text()).toContain('solo sirve a las personas invitadas que tienen cuenta');
-        expect(hint.text()).toContain('quien no la tiene responde con el enlace de su correo');
+        expect(hint.text()).toContain('Quien no la tiene responde con el enlace de su correo');
 
         const status = wrapper.get('[data-testid="copy-status"]');
         expect(status.attributes('role')).toBe('status');
@@ -156,7 +156,7 @@ describe('OrganizedSurveysList', () => {
         const image = wrapper.get('[data-testid="qr-image"]');
         expect(image.attributes('src')).toBe('https://example.test/encuestas/s-1/qr');
         expect(image.attributes('alt')).toBe(
-            'Código QR que lleva a la encuesta «Valora la partida»'
+            'Código QR que lleva a la encuesta "Valora la partida"'
         );
         expect(wrapper.get('[data-testid="qr-download"]').attributes('href')).toBe(
             'https://example.test/encuestas/s-1/qr?formato=png'

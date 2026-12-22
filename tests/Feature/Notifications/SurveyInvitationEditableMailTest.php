@@ -131,7 +131,7 @@ final class SurveyInvitationEditableMailTest extends ModuleTestCase
         // The lines with data and the answer button stay
         $this->assertStringContainsString(e(__('surveys::emails.closes_at', ['date' => self::CLOSES_AT])), $html);
         $this->assertStringContainsString(e(__('surveys::emails.named')), $html);
-        $this->assertStringContainsString('«'.self::TITLE.'»', $html);
+        $this->assertStringContainsString('"'.self::TITLE.'"', $html);
         $this->assertStringContainsString('href="'.self::URL.'"', $html);
         $this->assertStringContainsString(__('surveys::emails.answer'), $text);
     }

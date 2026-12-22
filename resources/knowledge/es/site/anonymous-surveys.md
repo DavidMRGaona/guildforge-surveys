@@ -19,7 +19,7 @@ Tus respuestas se guardan con tu nombre. Quien gestiona la encuesta puede ver qu
 Tus respuestas se guardan sin nada que las relacione contigo:
 
 - Se apunta que **has respondido**, para no enviarte recordatorios y para que no respondas dos veces, pero en un sitio aparte de tus respuestas y sin nada que permita unirlos: ni el orden ni la hora. De tu respuesta solo se guarda el día.
-- Los resultados solo se ven cuando la encuesta **cierra** y si hay **respuestas suficientes**. Con muy pocas respuestas, cualquiera podría deducir la tuya; por eso cada pregunta y el texto libre esperan también a tener un mínimo.
+- Los resultados solo se ven cuando la encuesta **cierra** y si hay **respuestas suficientes**. Con muy pocas respuestas, cualquiera podría deducir la tuya. Por eso cada pregunta y el texto libre esperan también a tener un mínimo.
 - Si es un cuestionario, tu nota solo la ves tú al enviar: no queda ligada a ti.
 - Si te pide un archivo, solo admite imágenes, y las fotos se guardan sin sus datos ocultos (lugar, cámara).
 

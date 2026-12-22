@@ -313,7 +313,7 @@ final class SurveyHeaderActionsTest extends ModuleTestCase
             }
         }
 
-        $this->fail('The header has no «⋯» menu.');
+        $this->fail('The header has no "⋯" menu.');
     }
 
     /**

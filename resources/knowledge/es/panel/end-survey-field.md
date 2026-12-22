@@ -14,7 +14,7 @@ Cuando termina una mesa, una sesión de campaña, una campaña, un torneo o un e
 
 ## Dónde está el campo
 
-En el formulario de la actividad en el panel, al crearla o al editarla: en la mesa, la campaña o el torneo, junto a sus demás datos, y en el evento, en la parte de inscripciones. Junto al campo, el «?» abre esta guía. Solo aparece si tu web tiene el módulo de la actividad y este la ofrece para encuestas.
+En el formulario de la actividad en el panel, al crearla o al editarla: en la mesa, la campaña o el torneo, junto a sus demás datos, y en el evento, en la parte de inscripciones. Junto al campo, el "?" abre esta guía. Solo aparece si tu web tiene el módulo de la actividad y este la ofrece para encuestas.
 
 ## Qué puedes elegir
 

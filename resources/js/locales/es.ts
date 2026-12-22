@@ -34,14 +34,14 @@ export default {
             visible_to_respondents: 'Quien responde ve los resultados',
             closing_summary: 'Resumen por correo al cerrar',
             closing_summary_help:
-                'Al cerrarse, te llega un correo con la tasa de respuesta, las medias y las opciones más votadas; nunca texto libre.',
+                'Al cerrarse, te llega un correo con la tasa de respuesta, las medias y las opciones más votadas, nunca texto libre.',
             live_results: 'Resultados en directo',
             live_results_warning:
                 'Ver los resultados antes del cierre debilita el anonimato: comparando antes y después de cada respuesta se puede adivinar quién respondió qué.',
             questions: 'Preguntas',
             end_sending: 'Al terminar',
             awaiting_end_notice:
-                'Encuesta preparada: se enviará cuando termine, como elijas en «Al terminar».',
+                'Encuesta preparada: se enviará cuando termine, como elijas en "Al terminar".',
             send_on_end: 'Enviarla sola al terminar',
             send_on_end_help: 'Si no, te avisaremos al terminar para que la envíes con un clic.',
             send_delay_hours: 'Horas tras terminar',
@@ -60,7 +60,7 @@ export default {
             branches: 'Ir a una sección según la respuesta',
             branches_help:
                 'Cada opción puede llevar a una sección posterior o enviar el formulario. Las preguntas de las secciones que se salten no se piden.',
-            option_jump: 'Si elige «{option}»',
+            option_jump: 'Si elige "{option}"',
             follow_section: 'Lo que diga la sección',
             submit_form: 'Enviar el formulario',
             move_section_up: 'Subir la sección',
@@ -78,7 +78,7 @@ export default {
             options: 'Opciones',
             option_label: 'Opción {number}',
             add_option: 'Añadir opción',
-            allow_other: 'Permitir «Otra» con texto libre',
+            allow_other: 'Permitir "Otra" con texto libre',
             quiz: 'Es un cuestionario',
             quiz_hint:
                 'Marca las respuestas correctas de las preguntas de opción y cuántos puntos da cada una. Una pregunta solo puntúa si se eligen exactamente sus opciones correctas.',
@@ -135,7 +135,7 @@ export default {
             file_max_mb: 'Tamaño máximo (MB)',
             slots: 'Fechas propuestas',
             slots_hint:
-                'Sin hora, la fecha vale para todo el día. Si «Hasta» es anterior a «Desde», la franja acaba al día siguiente.',
+                'Sin hora, la fecha vale para todo el día. Si "Hasta" es anterior a "Desde", la franja acaba al día siguiente.',
             slot_day: 'Día',
             slot_start: 'Desde (opcional)',
             slot_end: 'Hasta (opcional)',
@@ -210,18 +210,18 @@ export default {
             rejection_reason: 'Motivo del rechazo: {reason}',
             response_rate: '{responses} de {audience} han respondido',
             invited_notice:
-                'Se ha avisado a la persona invitada; lo recibe según sus preferencias de avisos. | Se ha avisado a las {count} personas invitadas; cada una lo recibe según sus preferencias de avisos.',
+                'Se ha avisado a la persona invitada. Lo recibe según sus preferencias de avisos. | Se ha avisado a las {count} personas invitadas. Cada una lo recibe según sus preferencias de avisos.',
             copy_link: 'Copiar enlace',
             copy_link_copied: 'Copiado',
             copy_link_done: 'Enlace para responder copiado.',
             copy_link_error: 'No se ha podido copiar. Este es el enlace: {url}',
             copy_link_hint:
-                'El enlace para responder solo sirve a las personas invitadas que tienen cuenta; quien no la tiene responde con el enlace de su correo. Cópialo si quieres recordárselo por otro canal.',
+                'El enlace para responder solo sirve a las personas invitadas que tienen cuenta. Quien no la tiene responde con el enlace de su correo. Cópialo si quieres recordárselo por otro canal.',
             show_qr: 'Mostrar QR',
             qr_title: 'Código QR para responder',
-            qr_alt: 'Código QR que lleva a la encuesta «{title}»',
+            qr_alt: 'Código QR que lleva a la encuesta "{title}"',
             qr_hint:
-                'Lleva al mismo enlace que «Copiar enlace»: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona.',
+                'Lleva al mismo enlace que "Copiar enlace": quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona.',
             qr_error:
                 'No se ha podido dibujar el código QR. Cierra y vuelve a intentarlo en un momento.',
             qr_download: 'Descargar PNG',
@@ -303,7 +303,7 @@ export default {
                 ranking_incomplete: 'Coloca todas las opciones en orden.',
             },
             availability: {
-                hint: 'Marca cada fecha. Las que dejes sin marcar cuentan como «No».',
+                hint: 'Marca cada fecha. Las que dejes sin marcar cuentan como "No".',
                 answers: {
                     yes: 'Sí',
                     if_needed: 'Si hace falta',
@@ -316,14 +316,14 @@ export default {
                 order: 'Tu orden: {label}',
                 position: 'Puesto {position}:',
                 unplaced: 'Sin colocar',
-                place: 'Colocar «{label}» en el puesto {position}',
-                move_up: 'Subir «{label}»',
-                move_down: 'Bajar «{label}»',
-                remove: 'Quitar «{label}» del orden',
+                place: 'Colocar "{label}" en el puesto {position}',
+                move_up: 'Subir "{label}"',
+                move_down: 'Bajar "{label}"',
+                remove: 'Quitar "{label}" del orden',
                 clear: 'Empezar de nuevo',
-                announce: '«{label}», puesto {position} de {total}.',
-                last_placed: '«{label}» queda en el puesto {position}.',
-                removed: '«{label}» vuelve a las opciones sin colocar.',
+                announce: '"{label}", puesto {position} de {total}.',
+                last_placed: '"{label}" queda en el puesto {position}.',
+                removed: '"{label}" vuelve a las opciones sin colocar.',
                 cleared: 'Orden vaciado.',
             },
             thanks_title: '¡Gracias por responder!',
@@ -416,7 +416,7 @@ export default {
             no_trend: 'Las preguntas de este tipo no tienen tendencia.',
             no_data: 'Ninguna encuesta de este corte tiene respuestas a esta pregunta.',
             gaps: 'Los huecos son periodos sin respuestas o con menos de {minimum}.',
-            chart_summary: 'Gráfica de «{title}». Los datos están en la tabla.',
+            chart_summary: 'Gráfica de "{title}". Los datos están en la tabla.',
             period_column: 'Periodo',
             series_column: 'Serie',
             few: 'Pocas respuestas',
@@ -453,7 +453,7 @@ export default {
                 'Cada primer puesto suma {positions} puntos, cada segundo uno menos, y así hasta el último, que suma 1. En la posición media, 1 es la mejor.',
             ranking_summary: '{points} puntos · posición media {mean}',
             availability_help:
-                'La mejor opción es la que tiene más «Sí» y, si empatan, más «Si hace falta».',
+                'La mejor opción es la que tiene más "Sí" y, si empatan, más "Si hace falta".',
             availability_counts: '{yes} sí · {ifNeeded} si hace falta · {no} no',
             availability_best: 'Mejor opción',
             availability_chosen: 'Fecha elegida',
@@ -465,12 +465,12 @@ export default {
             files: {
                 none: 'Nadie ha enviado archivos todavía.',
                 private:
-                    'Los archivos solo los ve quien gestiona la encuesta; nunca se muestran a quien responde. Los enlaces caducan a los 30 minutos: recarga la página para renovarlos.',
+                    'Los archivos solo los ve quien gestiona la encuesta. Nunca se muestran a quien responde. Los enlaces caducan a los 30 minutos: recarga la página para renovarlos.',
                 preview: 'Ver {name}',
                 download: 'Descargar',
             },
             chart_summary:
-                'Gráfica de «{title}»: {answered} respuestas. Los datos están en la tabla.',
+                'Gráfica de "{title}": {answered} respuestas. Los datos están en la tabla.',
             answer: 'Respuesta',
             answers: 'Respuestas',
             share: 'Porcentaje',

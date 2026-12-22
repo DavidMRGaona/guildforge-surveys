@@ -46,7 +46,7 @@ describe('RankingAnswer', () => {
         expect(ranked(wrapper)).toEqual([]);
         expect(wrapper.findAll('[data-unplaced]')).toHaveLength(3);
         expect(wrapper.find('[data-unplaced="k-1"]').attributes('aria-label')).toBe(
-            'Colocar «Rol» en el puesto 1'
+            'Colocar "Rol" en el puesto 1'
         );
     });
 
@@ -56,7 +56,7 @@ describe('RankingAnswer', () => {
         await wrapper.find('[data-unplaced="k-2"]').trigger('click');
         expect(orderOf(wrapper)).toEqual(['k-2']);
         expect(wrapper.find('[data-unplaced="k-1"]').attributes('aria-label')).toBe(
-            'Colocar «Rol» en el puesto 2'
+            'Colocar "Rol" en el puesto 2'
         );
 
         await wrapper.find('[data-unplaced="k-3"]').trigger('click');
@@ -64,7 +64,7 @@ describe('RankingAnswer', () => {
         expect(orderOf(wrapper)).toEqual(['k-2', 'k-3', 'k-1']);
         expect(ranked(wrapper)).toEqual(['k-2', 'k-3', 'k-1']);
         expect(wrapper.findAll('[data-unplaced]')).toHaveLength(0);
-        expect(wrapper.find('[role="status"]').text()).toContain('«Rol» queda en el puesto 3');
+        expect(wrapper.find('[role="status"]').text()).toContain('"Rol" queda en el puesto 3');
     });
 
     it('moves a placed option up and down, keeping the focus on it', async () => {
@@ -78,7 +78,7 @@ describe('RankingAnswer', () => {
 
         expect(orderOf(wrapper)).toEqual(['k-2', 'k-1', 'k-3']);
         expect(document.activeElement).toBe(button(wrapper, 'k-1', 'down').element);
-        expect(wrapper.find('[role="status"]').text()).toBe('«Rol», puesto 2 de 3.');
+        expect(wrapper.find('[role="status"]').text()).toBe('"Rol", puesto 2 de 3.');
 
         await button(wrapper, 'k-1', 'up').trigger('click');
         await wrapper.vm.$nextTick();
@@ -143,7 +143,7 @@ describe('RankingAnswer', () => {
 
         expect(orderOf(wrapper)).toEqual(['k-2', 'k-3', 'k-1']);
         expect(wrapper.find('[data-ranked="k-1"]').classes()).not.toContain('shadow-lg');
-        expect(wrapper.find('[role="status"]').text()).toBe('«Rol», puesto 3 de 3.');
+        expect(wrapper.find('[role="status"]').text()).toBe('"Rol", puesto 3 de 3.');
 
         // Once released, moving the pointer reorders nothing
         await pointer('pointermove', 10);

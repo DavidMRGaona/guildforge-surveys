@@ -183,7 +183,7 @@ final class SurveyClosingSummary extends Notification implements HasMailCategory
     private function optionList(array $labels): string
     {
         $quoted = array_map(
-            static fn (?string $label): string => '«'.EscapesMarkdown::escape($label ?? __('surveys::emails.closing_summary.other')).'»',
+            static fn (?string $label): string => '"'.EscapesMarkdown::escape($label ?? __('surveys::emails.closing_summary.other')).'"',
             $labels,
         );
         $last = array_pop($quoted);

@@ -229,12 +229,12 @@ final class ClosingSummaryMailTest extends ModuleTestCase
             $message = $mail->toMail($this->organizer);
             $text = implode("\n", [...$message->introLines, ...$message->outroLines]);
 
-            $this->assertSame('Resultados de la encuesta «Valora la [partida]»', $message->subject);
+            $this->assertSame('Resultados de la encuesta "Valora la [partida]"', $message->subject);
             $this->assertStringContainsString('Valora la \[partida\]', $text);
             $this->assertStringContainsString('Mesa \*especial\*', $text);
             $this->assertStringContainsString('Asociación de ejemplo', $text);
             $this->assertStringContainsString('Han respondido 2 de 3 personas (67 %)', $text);
-            $this->assertStringContainsString('«Viernes \(tarde\)» (2 de 2)', $text);
+            $this->assertStringContainsString('"Viernes \(tarde\)" (2 de 2)', $text);
             $this->assertStringContainsString('media de 4,5, de 1 a 5 (2 respuestas)', $text);
             $this->assertStringContainsString('1 pregunta más', $text);
             $this->assertStringNotContainsString('Texto que nunca sale', $text);

@@ -199,6 +199,6 @@ final class ClosingSummaryServiceTest extends ModuleTestCase
             }
         }
 
-        $this->fail("No summary for «{$title}».");
+        $this->fail("No summary for \"{$title}\".");
     }
 }
