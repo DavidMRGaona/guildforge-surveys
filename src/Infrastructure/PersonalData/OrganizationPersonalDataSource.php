@@ -128,8 +128,8 @@ final readonly class OrganizationPersonalDataSource implements PersonalDataSourc
             return PersonalDataErasureDTO::erased();
         }
 
-        DB::transaction(function () use ($userId): void {
-            $this->locks->person($userId, null);
+        DB::transaction(function () use ($subject, $userId): void {
+            $this->locks->person($userId, $subject->email());
 
             // Without model events nor a new date of change: nothing about the survey itself changed
             SurveyLocks::rejectedWith($userId)->toBase()->update(['rejection_reason' => __('surveys::personal_data.removed_reason')]);

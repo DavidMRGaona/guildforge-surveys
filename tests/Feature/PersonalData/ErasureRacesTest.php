@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Tests\Feature\PersonalData;
 
+use App\Application\PersonalData\Services\PersonalDataReaderInterface;
 use App\Application\Surveys\DTOs\SurveyAudienceDTO;
 use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
@@ -203,12 +204,10 @@ final class ErasureRacesTest extends ModuleTestCase
         $subject = PersonalDataSubject::forAccount($account->id, 'ana@example.test');
         DB::enableQueryLog();
 
-        DB::transaction(function () use ($subject): void {
-            $this->app->make(ParticipationPersonalDataSource::class)->eraseFor($subject);
-            $this->app->make(OrganizationPersonalDataSource::class)->eraseFor($subject);
-        });
+        // As the core does it, with the sources in its own order
+        $this->app->make(PersonalDataReaderInterface::class)->eraseFor($subject);
 
-        $locks = array_values(array_filter(DB::getQueryLog(), static fn (array $query): bool => str_ends_with($query['query'], 'for update')));
+        $locks = array_values(array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains($query['query'], '"surveys_surveys"') && str_ends_with($query['query'], 'for update')));
         $this->assertSame($ids, $locks[0]['bindings']);
         $this->assertStringContainsString('order by "id" asc', $locks[0]['query']);
     }
