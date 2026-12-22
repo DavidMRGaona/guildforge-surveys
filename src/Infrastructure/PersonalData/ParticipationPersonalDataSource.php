@@ -109,10 +109,7 @@ final readonly class ParticipationPersonalDataSource implements PersonalDataSour
         $email = $subject->email();
 
         if ($email !== null) {
-            $recipients = $this->guests->recipientsWith($email);
-            if ($recipients !== []) {
-                $this->eraser->guests(array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->id, $recipients));
-            }
+            $this->eraser->address($email);
         }
 
         if ($userId !== null) {

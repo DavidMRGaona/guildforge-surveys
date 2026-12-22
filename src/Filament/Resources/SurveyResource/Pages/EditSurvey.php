@@ -7,6 +7,7 @@ namespace Modules\Surveys\Filament\Resources\SurveyResource\Pages;
 use App\Filament\Concerns\HasKnowledgeGuideAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Surveys\Domain\Exceptions\InvalidSurveyDefinitionException;
 use Modules\Surveys\Domain\Exceptions\InvalidSurveyStateException;
@@ -52,40 +53,43 @@ final class EditSurvey extends EditRecord
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $surveys = app(SurveyRepositoryInterface::class);
-        $survey = $surveys->findOrFail(SurveyId::fromString((string) $record->getKey()));
-        $hasResponses = $surveys->hasResponses($survey->id());
-        $this->withDefinitionErrors(static function () use ($survey, $data, $hasResponses): void {
-            $survey->replaceDefinition(DefinitionFormState::fromFormData($data), $hasResponses, new SurveyDefinitionValidator);
-        });
+        // Saving writes the survey's whole row: it is read once held, never from before
+        DB::transaction(function () use ($record, $data): void {
+            $surveys = app(SurveyRepositoryInterface::class);
+            $survey = $surveys->findForUpdate(SurveyId::fromString((string) $record->getKey()));
+            $hasResponses = $surveys->hasResponses($survey->id());
+            $this->withDefinitionErrors(static function () use ($survey, $data, $hasResponses): void {
+                $survey->replaceDefinition(DefinitionFormState::fromFormData($data), $hasResponses, new SurveyDefinitionValidator);
+            });
 
-        $this->onField('data.title', fn () => $survey->editDetails(
-            array_key_exists('title', $data) ? (string) $data['title'] : $survey->title(),
-            array_key_exists('description', $data) ? SurveyFormData::nullableText($data, 'description') : $survey->description(),
-            $hasResponses,
-        ));
-        $this->onField('data.anonymous', fn () => $survey->changeAnonymity((bool) ($data['anonymous'] ?? $survey->isAnonymous()), $hasResponses));
-        if (array_key_exists('audience_type', $data)) {
-            $this->onField('data.audience_type', fn () => $survey->changeAudience(
-                SurveyFormData::audienceType($data),
-                SurveyFormData::audienceRoles($data),
-                (bool) ($data['public_link_enabled'] ?? $survey->isPublicLinkEnabled()),
+            $this->onField('data.title', fn () => $survey->editDetails(
+                array_key_exists('title', $data) ? (string) $data['title'] : $survey->title(),
+                array_key_exists('description', $data) ? SurveyFormData::nullableText($data, 'description') : $survey->description(),
                 $hasResponses,
-                array_key_exists('public_link_mode', $data) ? SurveyFormData::publicLinkMode($data) : null,
             ));
-        }
-        // Only in the data while the box shows: a general survey that is still a draft
-        if (array_key_exists('announce_in_channels', $data)) {
-            $this->onField('data.announce_in_channels', fn () => $survey->chooseChannelAnnouncement((bool) $data['announce_in_channels']));
-        }
-        // Not in the data once the survey closed: the box is disabled then
-        if (array_key_exists('closing_summary', $data)) {
-            $this->onField('data.closing_summary', fn () => $survey->chooseClosingSummary((bool) $data['closing_summary']));
-        }
-        $this->onField('data.closes_at', fn () => $survey->reschedule(SurveyFormData::closesAt($data), SurveyFormData::reminderHoursBefore($data), now()->toDateTimeImmutable()));
-        $survey->changeResults(SurveyFormData::results($data, $survey->results()));
+            $this->onField('data.anonymous', fn () => $survey->changeAnonymity((bool) ($data['anonymous'] ?? $survey->isAnonymous()), $hasResponses));
+            if (array_key_exists('audience_type', $data)) {
+                $this->onField('data.audience_type', fn () => $survey->changeAudience(
+                    SurveyFormData::audienceType($data),
+                    SurveyFormData::audienceRoles($data),
+                    (bool) ($data['public_link_enabled'] ?? $survey->isPublicLinkEnabled()),
+                    $hasResponses,
+                    array_key_exists('public_link_mode', $data) ? SurveyFormData::publicLinkMode($data) : null,
+                ));
+            }
+            // Only in the data while the box shows: a general survey that is still a draft
+            if (array_key_exists('announce_in_channels', $data)) {
+                $this->onField('data.announce_in_channels', fn () => $survey->chooseChannelAnnouncement((bool) $data['announce_in_channels']));
+            }
+            // Not in the data once the survey closed: the box is disabled then
+            if (array_key_exists('closing_summary', $data)) {
+                $this->onField('data.closing_summary', fn () => $survey->chooseClosingSummary((bool) $data['closing_summary']));
+            }
+            $this->onField('data.closes_at', fn () => $survey->reschedule(SurveyFormData::closesAt($data), SurveyFormData::reminderHoursBefore($data), now()->toDateTimeImmutable()));
+            $survey->changeResults(SurveyFormData::results($data, $survey->results()));
 
-        $surveys->save($survey);
+            $surveys->save($survey);
+        });
 
         return $record->refresh();
     }

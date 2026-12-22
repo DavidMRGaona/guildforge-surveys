@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Application\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Surveys\Application\Contracts\SurveyNotifierInterface;
 use Modules\Surveys\Application\Contracts\SurveyRecipientStoreInterface;
@@ -54,10 +55,18 @@ final readonly class PublicLinkAccessService
         }
         RateLimiter::hit($limit, 24 * 60 * 60);
 
-        $recipient = $this->recipients->audienceMemberWith($id, $normalized)
-            ?? $this->recipients->publicLinkRecipient($id, $reference, trim($email));
+        // With the survey's row held: one that closes meanwhile has already forgotten its addresses,
+        // and this one would stay behind
+        $recipient = DB::transaction(function () use ($id, $normalized, $reference, $email): ?AccessLinkRecipient {
+            if (! $this->surveys->findForUpdate($id)->isAcceptingResponses(now()->toDateTimeImmutable())) {
+                return null;
+            }
 
-        // An address that answered and whose data was erased since gets no second link
+            return $this->recipients->audienceMemberWith($id, $normalized)
+                ?? $this->recipients->publicLinkRecipient($id, $reference, trim($email));
+        });
+
+        // None for a survey just closed, nor for an address that answered and was erased since
         if ($recipient instanceof AccessLinkRecipient) {
             $this->notifier->sendAccessLink($id, $recipient);
         }

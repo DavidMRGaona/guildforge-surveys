@@ -214,6 +214,29 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $log->shouldNotHaveReceived('info');
     }
 
+    public function test_a_response_already_done_that_got_its_guest_back_is_cleaned_again(): void
+    {
+        $id = $this->answeredByAna();
+        $this->closeSurvey($id);
+        $this->travel(91)->days();
+        $this->runCommand();
+        SurveyResponseModel::query()->update(['guest_name' => 'Ana García']);
+        SurveyAnswerModel::query()->where('question_id', 'q-text')->update(['text_value' => 'Lo de Ana']);
+        SurveyRecipientModel::query()->update(['guest_name' => 'Ana García', 'guest_email' => encrypt('ana@example.test', false)]);
+
+        $this->travel(1)->day();
+        $this->runCommand();
+
+        $this->assertAnonymous($id);
+        $this->assertNull(SurveyRecipientModel::query()->sole()->guest_email);
+        $this->assertSame('', SurveyAnswerModel::query()->where('question_id', 'q-text')->sole()->text_value);
+
+        // Its name is right and its text is not
+        SurveyAnswerModel::query()->where('question_id', 'q-text')->update(['text_value' => 'Lo de Ana']);
+        $this->runCommand();
+        $this->assertSame('', SurveyAnswerModel::query()->where('question_id', 'q-text')->sole()->text_value);
+    }
+
     public function test_the_command_is_scheduled_once_a_day(): void
     {
         $events = array_filter(

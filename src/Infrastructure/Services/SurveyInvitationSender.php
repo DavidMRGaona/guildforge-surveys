@@ -95,7 +95,12 @@ final readonly class SurveyInvitationSender implements SurveyNotifierInterface
         InvitedRecipients::reachable($recipients->whereNull($claimColumn))->chunkById(self::CHUNK, function ($chunk) use ($survey, $claimColumn, $reminder, $closesAt, $siteName, &$sent): void {
             foreach ($chunk as $recipient) {
                 /** @var SurveyRecipientModel $recipient */
-                $claimed = SurveyRecipientModel::query()->whereKey($recipient->id)->whereNull($claimColumn)->update([$claimColumn => now()]);
+                // Still somebody: a guest erased since this batch was read is mailed nothing
+                $claimed = SurveyRecipientModel::query()
+                    ->whereKey($recipient->id)
+                    ->whereNull($claimColumn)
+                    ->where(static fn (Builder $query): Builder => $query->whereNotNull('user_id')->orWhereNotNull('guest_email'))
+                    ->update([$claimColumn => now()]);
                 if ($claimed !== 1) {
                     continue;
                 }

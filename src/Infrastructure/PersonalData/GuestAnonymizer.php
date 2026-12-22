@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Surveys\Application\Services\AddressMarks;
 use Modules\Surveys\Domain\Enums\SurveyStatus;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyAnswerFileModel;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyAnswerModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyRecipientModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
@@ -68,7 +70,9 @@ final readonly class GuestAnonymizer
                 ->whereIn('id', $this->pendingRecipients()->select('survey_id'))
                 ->orWhere(fn (Builder $named): Builder => $named
                     ->where('anonymous', false)
-                    ->whereIn('id', $this->pendingResponses()->select('survey_id'))))
+                    ->where(fn (Builder $either): Builder => $either
+                        ->whereIn('id', $this->pendingResponses()->select('survey_id'))
+                        ->orWhereIn('id', $this->unfinishedResponses()->select('survey_id')))))
             ->select('id')
             ->chunkById(self::BATCH, function ($surveys) use ($cutoff, &$anonymized): void {
                 foreach ($surveys as $survey) {
@@ -91,19 +95,28 @@ final readonly class GuestAnonymizer
     private function anonymize(string $surveyId, DateTimeImmutable $cutoff): int
     {
         $survey = SurveyModel::query()->whereKey($surveyId)->lockForUpdate()->first();
-        $endedAt = $survey instanceof SurveyModel ? $this->endedAt($survey) : null;
 
-        if (! $survey instanceof SurveyModel || ($endedAt instanceof DateTimeImmutable && $endedAt > $cutoff)) {
+        if (! $survey instanceof SurveyModel) {
+            return 0;
+        }
+
+        $this->finish($survey);
+        $endedAt = $this->endedAt($survey);
+
+        if ($endedAt instanceof DateTimeImmutable && $endedAt > $cutoff) {
             return 0;
         }
 
         $recipients = array_values($this->pendingRecipients()->where('survey_id', $surveyId)->get()->all());
-        // The ones no recipient leads to: sent before they pointed at it
-        $loose = $survey->anonymous ? [] : array_values($this->pendingResponses()->where('survey_id', $surveyId)->whereNull('recipient_id')->get()->all());
+        $responses = $this->guests->responsesOf($recipients);
+        // The ones none of those recipients leads to: sent before they pointed at one
+        $loose = $survey->anonymous ? [] : array_values($this->pendingResponses()
+            ->where('survey_id', $surveyId)
+            ->whereKeyNot(array_map(static fn (SurveyResponseModel $response): string => $response->id, array_values($responses)))
+            ->get()->all());
 
         if (! $endedAt instanceof DateTimeImmutable) {
             $since = new RetentionPeriod(self::YEARS_WITHOUT_NEWS_UNTIL_OVER, RetentionUnit::Years)->before($cutoff);
-            $responses = $this->guests->responsesOf($recipients);
             $recipients = array_values(array_filter(
                 $recipients,
                 fn (SurveyRecipientModel $recipient): bool => $this->lastNewsOf($survey, $recipient, $responses[$recipient->id] ?? null) <= $since,
@@ -115,12 +128,36 @@ final readonly class GuestAnonymizer
             return 0;
         }
 
-        $this->eraser->guests(
-            array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->id, $recipients),
-            array_map(static fn (SurveyResponseModel $response): string => $response->id, $loose),
-        );
+        $this->eraser->guests($this->idsOf($recipients), $this->idsOf($loose));
 
         return max(count($recipients), count($loose));
+    }
+
+    /**
+     * A response whose person was already taken away and still holds something of them is cleaned
+     * again at once: being marked as done never vouches for what is in it.
+     */
+    private function finish(SurveyModel $survey): void
+    {
+        if ($survey->anonymous) {
+            return;
+        }
+
+        $counted = $this->eraser->countedTextQuestions($survey);
+        $left = $this->unfinishedResponses($counted)->where('survey_id', $survey->id)->get()->all();
+
+        if ($left !== []) {
+            $this->eraser->guests([], $this->idsOf(array_values($left)));
+        }
+    }
+
+    /**
+     * @param  list<SurveyRecipientModel|SurveyResponseModel>  $rows
+     * @return list<string>
+     */
+    private function idsOf(array $rows): array
+    {
+        return array_map(static fn (SurveyRecipientModel|SurveyResponseModel $row): string => $row->id, $rows);
     }
 
     /**
@@ -185,5 +222,24 @@ final readonly class GuestAnonymizer
             ->whereNull('user_id')
             ->where('person_removed', false)
             ->where(static fn (Builder $query): Builder => $query->whereNotNull('guest_name')->orWhere('verified', true));
+    }
+
+    /**
+     * Marked as done, with a name, a recipient, a text or a file still there. Dates and times are
+     * texts that stay, so their questions are left out where the survey is known.
+     *
+     * @param  list<string>  $countedQuestions
+     * @return Builder<SurveyResponseModel>
+     */
+    private function unfinishedResponses(array $countedQuestions = []): Builder
+    {
+        return SurveyResponseModel::query()
+            ->whereNull('user_id')
+            ->where('person_removed', true)
+            ->where(static fn (Builder $query): Builder => $query
+                ->where('guest_name', '!=', __('surveys::personal_data.anonymous_guest'))
+                ->orWhereNotNull('recipient_id')
+                ->orWhereIn('id', SurveyAnswerFileModel::query()->select('response_id'))
+                ->orWhereIn('id', SurveyAnswerModel::query()->where('text_value', '!=', '')->whereNotIn('question_id', $countedQuestions)->select('response_id')));
     }
 }

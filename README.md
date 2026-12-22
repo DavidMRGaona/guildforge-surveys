@@ -122,7 +122,8 @@ El módulo ofrece sus datos con el contrato del core (`registerPersonalDataSourc
 - **`surveys_responses.recipient_id`** une una respuesta con su invitado solo en las encuestas con nombre.
 - **Una respuesta por persona**: si se borra a quien ya respondió en una encuesta abierta con enlace verificado, queda el HMAC de su dirección en `guest_reference` hasta el cierre, y no recibe otro enlace.
 - **Archivos**: se borran del disco privado después del commit. Si falla, los recoge `surveys:prune-files`.
-- **`surveys:anonymize-guests`** (04:50) anonimiza a los invitados al pasar el plazo de **Privacidad** del core, leído en cada pasada. Desactivado o ilegible, no toca nada. Cuenta desde el cierre, o desde la fecha de cierre si la encuesta se quedó en revisión. Sin fecha de cierre, cada invitado tiene un año desde el último correo o su respuesta, y después el plazo.
+- **Bloqueo**: el borrado retiene la fila de la encuesta (`findForUpdate()`), y todo lo que guarda una encuesta o sus destinatarios hace lo mismo y lee después. Nunca guardes una encuesta leída con `find()` o `findOrFail()`: devolvería lo que se borró entre medias. `ErasureRacesTest` cubre cada caso.
+- **`surveys:anonymize-guests`** (04:50) anonimiza a los invitados al pasar el plazo de **Privacidad** del core, leído en cada pasada. Desactivado o ilegible, no toca nada. Cuenta desde el cierre, o desde la fecha de cierre si la encuesta se quedó en revisión. Sin fecha de cierre, cada invitado tiene un año desde el último correo o su respuesta, y después el plazo. Una respuesta ya anonimizada que conserve algún dato se vuelve a limpiar.
 
 ## Actividad para otros módulos
 

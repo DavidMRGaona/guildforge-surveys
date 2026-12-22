@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\DTOs\StoredAnswerFile;
 use Modules\Surveys\Application\Services\AddressMarks;
+use Modules\Surveys\Domain\Enums\AudienceType;
 use Modules\Surveys\Domain\Enums\PublicLinkMode;
 use Modules\Surveys\Domain\Enums\QuestionType;
 use Modules\Surveys\Domain\Enums\SurveyStatus;
@@ -41,6 +42,23 @@ final readonly class ParticipationEraser
         private GuestRecords $guests,
         private AnswerFileStoreInterface $files,
     ) {}
+
+    /**
+     * Whoever has this address and no account. The surveys about to open are held too: one may be
+     * taking its guests from its activity right now, and nobody could see them here yet. The address
+     * is looked for once everything is held.
+     */
+    public function address(#[\SensitiveParameter] string $email): void
+    {
+        DB::transaction(function () use ($email): void {
+            $this->lock([
+                ...array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->survey_id, $this->guests->recipientsWith($email)),
+                ...SurveyModel::query()->where('audience_type', AudienceType::Subject->value)->whereNull('opens_at')->pluck('id')->all(),
+            ]);
+
+            $this->guests(array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->id, $this->guests->recipientsWith($email)));
+        });
+    }
 
     /**
      * Guests become nobody: no name, address, reference nor link.
@@ -146,7 +164,7 @@ final readonly class ParticipationEraser
      *
      * @return list<string>
      */
-    private function countedTextQuestions(SurveyModel $survey): array
+    public function countedTextQuestions(SurveyModel $survey): array
     {
         $ids = [];
         foreach (SurveyDefinition::fromArray($survey->definition)->questions() as $question) {

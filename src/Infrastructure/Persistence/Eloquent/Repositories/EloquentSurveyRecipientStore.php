@@ -141,7 +141,7 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
                 continue;
             }
 
-            SurveyRecipientModel::query()->whereKey($guest->id)->update(['email_fingerprint' => AddressMarks::fingerprint($surveyId->value, $email)]);
+            SurveyRecipientModel::query()->whereKey($guest->id)->whereNotNull('guest_email')->update(['email_fingerprint' => AddressMarks::fingerprint($surveyId->value, $email)]);
         }
     }
 

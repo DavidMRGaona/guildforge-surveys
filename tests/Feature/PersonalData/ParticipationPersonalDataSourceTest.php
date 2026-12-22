@@ -411,26 +411,52 @@ final class ParticipationPersonalDataSourceTest extends PersonalDataSourceTestCa
         $this->assertSame(1, $this->app->make(AnswerFileStoreInterface::class)->pruneOrphans(now()->subDay()->toDateTimeImmutable()));
     }
 
-    public function test_every_table_of_the_module_is_covered_or_holds_nobody(): void
+    /**
+     * A new table or column has to say here what it holds of a person and who takes it away.
+     */
+    public function test_every_column_of_the_module_is_covered_or_holds_nobody(): void
     {
+        $known = [
+            // This source, named surveys only
+            'surveys_answer_files' => ['id', 'survey_id', 'response_id', 'question_id', 'path', 'content_type', 'size', 'original_name'],
+            // This source, named surveys only: the texts go, options, places, scales and dates stay
+            'surveys_answers' => ['id', 'response_id', 'question_id', 'option_id', 'row_id', 'text_value', 'number_value'],
+            // Organization source: the account's id stays
+            'surveys_organizers' => ['id', 'survey_id', 'user_id'],
+            // This source: a guest's hash goes, the account's id stays
+            'surveys_participations' => ['id', 'survey_id', 'user_id', 'token_hash'],
+            // Which activity ended, nobody's
+            'surveys_pending_subject_ends' => ['id', 'subject_type', 'subject_id', 'created_at', 'updated_at'],
+            // This source: everything of a guest goes, the account's id stays
+            'surveys_recipients' => ['id', 'survey_id', 'user_id', 'guest_reference', 'guest_name', 'guest_email', 'token_hash', 'notified_at', 'reminded_at', 'token', 'source', 'email_fingerprint'],
+            // This source, named surveys only
+            'surveys_responses' => ['id', 'survey_id', 'submitted_on', 'user_id', 'guest_name', 'verified', 'recipient_id', 'person_removed'],
+            // Organization source: the account's id stays
+            'surveys_subject_end_choices' => ['id', 'subject_type', 'subject_id', 'mode', 'template_id', 'chosen_by', 'created_at', 'updated_at'],
+            // Organization source: created_by, last_changed_by, submitted_by, reviewed_by and the
+            // organizers' ids in subject_snapshot stay, rejection_reason goes. The rest is the survey's
+            'surveys_surveys' => [
+                'id', 'kind', 'title', 'description', 'definition', 'status', 'anonymous', 'results_settings', 'audience_type', 'audience_roles',
+                'public_link_enabled', 'public_token_hash', 'template_id', 'subject_type', 'subject_id', 'subject_snapshot', 'audience_size',
+                'reminder_hours_before', 'reminder_sent_at', 'opens_at', 'closes_at', 'closed_at', 'created_by', 'created_at', 'updated_at',
+                'public_token', 'duration_days', 'unreviewed_changes', 'last_changed_by', 'rejection_reason', 'submitted_by',
+                'submitted_for_review_at', 'reviewed_by', 'reviewed_at', 'scheduled_send_at', 'dismissed_at', 'subject_end_key',
+                'subject_ended_at', 'send_on_end', 'send_delay_hours', 'public_link_mode', 'announce_in_channels', 'closing_summary',
+                'chosen_slot_id', 'chosen_slot_at',
+            ],
+            // Organization source: the account's id stays
+            'surveys_templates' => ['id', 'name', 'description', 'kind', 'definition', 'created_by', 'created_at', 'updated_at', 'catalog_key', 'uses'],
+        ];
+
         $tables = collect(DB::connection()->getSchemaBuilder()->getTables())
             ->pluck('name')
             ->filter(static fn (string $table): bool => str_starts_with($table, 'surveys_'))
             ->sort()->values()->all();
 
-        // A new table has to say here whose data it keeps and which source covers it
-        $this->assertSame([
-            'surveys_answer_files', // this source, named surveys only
-            'surveys_answers', // this source, named surveys only
-            'surveys_organizers', // organization source
-            'surveys_participations', // this source
-            'surveys_pending_subject_ends', // which activity ended, nobody's
-            'surveys_recipients', // this source
-            'surveys_responses', // this source, named surveys only
-            'surveys_subject_end_choices', // organization source
-            'surveys_surveys', // organization source
-            'surveys_templates', // organization source
-        ], $tables);
+        $this->assertSame(array_keys($known), $tables);
+        foreach ($known as $table => $columns) {
+            $this->assertEqualsCanonicalizing($columns, DB::connection()->getSchemaBuilder()->getColumnListing($table), $table);
+        }
     }
 
     private function ana(): SurveyGuestDTO

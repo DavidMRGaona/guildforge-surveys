@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Modules\Surveys\Application\DTOs\Results\SurveyResultsDTO;
 use Modules\Surveys\Application\Services\ResultsService;
@@ -152,7 +153,6 @@ final class ViewSurveyResults extends Page
             ->schema(fn (): array => $this->configureResultsSchema())
             ->action(function (array $data): void {
                 $survey = $this->survey();
-                $current = $survey->results();
                 $questions = $survey->definition()->questions();
                 $ids = array_map(static fn (Question $question): string => $question->id, $questions);
 
@@ -169,8 +169,13 @@ final class ViewSurveyResults extends Page
                     static fn (mixed $id): bool => is_string($id) && in_array($id, $ids, true),
                 ));
 
-                $survey->changeResults(new ResultsSettings($current->liveResults, $current->visibleToRespondents, $chartTypes, $hidden));
-                app(SurveyRepositoryInterface::class)->save($survey);
+                // Saving writes the survey's whole row: it is read again once held
+                DB::transaction(static function () use ($survey, $chartTypes, $hidden): void {
+                    $surveys = app(SurveyRepositoryInterface::class);
+                    $held = $surveys->findForUpdate($survey->id());
+                    $held->changeResults(new ResultsSettings($held->results()->liveResults, $held->results()->visibleToRespondents, $chartTypes, $hidden));
+                    $surveys->save($held);
+                });
                 unset($this->results);
 
                 Notification::make()->success()->title(__('surveys::filament.results.configure_done'))->send();
