@@ -112,5 +112,14 @@ interface SurveyResultsQueryInterface
      */
     public function answerFiles(SurveyId $surveyId, array $questionIds): array;
 
+    /**
+     * Texts and files taken away with the data of whoever sent them (personal data, surveys#183):
+     * their answers still count.
+     *
+     * @param  list<string>  $questionIds
+     * @return array<string, int> question id => texts or files
+     */
+    public function removedCounts(SurveyId $surveyId, array $questionIds): array;
+
     public function answerFile(string $fileId): ?StoredAnswerFile;
 }

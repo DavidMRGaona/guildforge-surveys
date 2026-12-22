@@ -11,6 +11,7 @@ namespace Modules\Surveys\Application\DTOs;
 final readonly class GuestRecipient
 {
     public function __construct(
+        public string $id,
         public ?string $name,
         public bool $fromPublicLink,
     ) {}

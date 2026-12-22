@@ -20,7 +20,9 @@ interface SurveyRecipientStoreInterface
 
     /**
      * Guest email addresses and link tokens are kept only while the survey is open, and so
-     * are the references of the addresses that asked for a link.
+     * are the references of the addresses that asked for a link. A guest something is still kept
+     * of (their name, or their answers on a named survey) leaves a keyed fingerprint of the
+     * address, so they can still ask for it or have it erased.
      */
     public function forgetGuestEmails(SurveyId $surveyId): void;
 
@@ -30,7 +32,8 @@ interface SurveyRecipientStoreInterface
     public function audienceMemberWith(SurveyId $surveyId, string $normalizedEmail): ?AccessLinkRecipient;
 
     /**
-     * The single-use link of the address with this reference, created on its first request.
+     * The single-use link of the address with this reference, created on its first request. Null
+     * when the address answered and its data was erased since: it gets no other link.
      */
-    public function publicLinkRecipient(SurveyId $surveyId, string $reference, string $email): AccessLinkRecipient;
+    public function publicLinkRecipient(SurveyId $surveyId, string $reference, string $email): ?AccessLinkRecipient;
 }

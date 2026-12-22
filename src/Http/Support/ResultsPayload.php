@@ -55,6 +55,7 @@ final class ResultsPayload
                 'chartType' => $question->chartType->value,
                 'chartTypes' => array_map(static fn (ChartType $type): string => $type->value, $question->type->chartTypes()),
                 'texts' => $question->texts,
+                'removed' => $question->removed,
                 // Images get a preview that opens in the page; every file a download link
                 'files' => array_map(static fn (StoredAnswerFile $file): array => [
                     'id' => $file->id,

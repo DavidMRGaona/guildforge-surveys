@@ -9,6 +9,7 @@ use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\Notification;
 use Modules\Surveys\Application\DTOs\Respondent;
 use Modules\Surveys\Application\Services\SubmissionService;
@@ -121,6 +122,8 @@ final class SurveyReviewServiceTest extends ModuleTestCase
             return $mail->reason === 'Falta *una* pregunta' && str_contains($text, 'Falta \*una\* pregunta');
         });
         Notification::assertSentTimes(SurveyInvitation::class, 0);
+        // What a moderator writes may be about somebody: never readable in the queue
+        $this->assertContains(ShouldBeEncrypted::class, class_implements(SurveyReviewRejected::class));
     }
 
     public function test_turning_review_off_approves_nothing(): void

@@ -136,14 +136,24 @@
                         </div>
                     </div>
                 @empty
-                    <p>{{ __('surveys::filament.results.no_files') }}</p>
+                    @if ($question->removed === 0)
+                        <p>{{ __('surveys::filament.results.no_files') }}</p>
+                    @endif
                 @endforelse
+                @if ($question->removed > 0)
+                    <p style="margin-top: 0.75rem; font-size: 0.875rem; opacity: 0.75;">{{ trans_choice('surveys::filament.results.removed_files', $question->removed) }}</p>
+                @endif
             @elseif ($question->chartType === \Modules\Surveys\Domain\Enums\ChartType::List)
                 @forelse ($question->texts as $text)
                     <p style="padding-block: 0.5rem; border-bottom: 1px solid rgb(127 127 127 / 0.2); white-space: pre-line;">{{ $text }}</p>
                 @empty
-                    <p>{{ __('surveys::filament.results.no_texts') }}</p>
+                    @if ($question->removed === 0)
+                        <p>{{ __('surveys::filament.results.no_texts') }}</p>
+                    @endif
                 @endforelse
+                @if ($question->removed > 0)
+                    <p style="margin-top: 0.75rem; font-size: 0.875rem; opacity: 0.75;">{{ trans_choice('surveys::filament.results.removed_texts', $question->removed) }}</p>
+                @endif
             @else
                 @livewire(\Modules\Surveys\Filament\Widgets\QuestionResultChart::class, ['surveyId' => $this->surveyId()->value, 'questionId' => $question->questionId], key('chart-'.$question->questionId))
 
@@ -224,6 +234,9 @@
                     @foreach ($question->texts as $text)
                         <p style="padding-block: 0.5rem; border-bottom: 1px solid rgb(127 127 127 / 0.2); white-space: pre-line;">{{ $text }}</p>
                     @endforeach
+                @endif
+                @if ($question->removed > 0)
+                    <p style="margin-top: 0.75rem; font-size: 0.875rem; opacity: 0.75;">{{ trans_choice('surveys::filament.results.removed_texts', $question->removed) }}</p>
                 @endif
             @endif
         </x-filament::section>

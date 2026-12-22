@@ -8,14 +8,21 @@ use App\Application\Surveys\DTOs\SurveyAudienceDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Surveys\Application\Contracts\SurveyRecipientStoreInterface;
 use Modules\Surveys\Application\DTOs\AccessLinkRecipient;
+use Modules\Surveys\Application\Services\AddressMarks;
 use Modules\Surveys\Domain\Services\EmailNormalizer;
+use Modules\Surveys\Domain\Services\GuestName;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyRecipientModel;
+use Modules\Surveys\Infrastructure\PersonalData\AddressNames;
 
-final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterface
+final readonly class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterface
 {
+    public function __construct(private AddressNames $names) {}
+
     public function fix(SurveyId $surveyId, SurveyAudienceDTO $audience, array $guestTokens): void
     {
         foreach ($audience->userIds as $userId) {
@@ -26,7 +33,7 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
             SurveyRecipientModel::query()->create([
                 'survey_id' => $surveyId->value,
                 'guest_reference' => $guest->reference,
-                'guest_name' => $guest->displayName,
+                'guest_name' => GuestName::orNull($guest->displayName),
                 'guest_email' => $guest->email,
                 'token' => $guestTokens[$guest->reference] ?? null,
                 'token_hash' => isset($guestTokens[$guest->reference]) ? hash('sha256', $guestTokens[$guest->reference]) : null,
@@ -36,6 +43,10 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
 
     public function forgetGuestEmails(SurveyId $surveyId): void
     {
+        // First: a name that goes leaves nothing for a fingerprint to find
+        $this->names->forget($surveyId->value);
+        $this->fingerprintGuests($surveyId);
+
         SurveyRecipientModel::query()
             ->where('survey_id', $surveyId->value)
             ->where(static fn ($query) => $query->whereNotNull('guest_email')->orWhereNotNull('token'))
@@ -43,7 +54,10 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
 
         SurveyRecipientModel::query()
             ->where('survey_id', $surveyId->value)
-            ->where('source', SurveyRecipientModel::SOURCE_PUBLIC_LINK)
+            ->where(static fn ($query) => $query
+                ->where('source', SurveyRecipientModel::SOURCE_PUBLIC_LINK)
+                // Left by whoever answered and was erased since (ParticipationEraser)
+                ->orWhereLike('guest_reference', AddressMarks::REFERENCE_PREFIX.'%'))
             ->whereNotNull('guest_reference')
             ->update(['guest_reference' => null]);
     }
@@ -75,11 +89,16 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
         return null;
     }
 
-    public function publicLinkRecipient(SurveyId $surveyId, string $reference, string $email): AccessLinkRecipient
+    public function publicLinkRecipient(SurveyId $surveyId, string $reference, string $email): ?AccessLinkRecipient
     {
         $existing = $this->publicLinkRecipientWith($surveyId, $reference);
         if ($existing instanceof AccessLinkRecipient) {
             return $existing;
+        }
+
+        // The mark of an address that answered and was erased since: no second link
+        if (SurveyRecipientModel::query()->where('survey_id', $surveyId->value)->where('guest_reference', $reference)->exists()) {
+            return null;
         }
 
         $token = bin2hex(random_bytes(32));
@@ -96,10 +115,37 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
                 'notified_at' => now(),
             ]));
         } catch (UniqueConstraintViolationException) {
-            return $this->publicLinkRecipientWith($surveyId, $reference) ?? AccessLinkRecipient::withLink($email, $token);
+            return $this->publicLinkRecipientWith($surveyId, $reference);
         }
 
         return AccessLinkRecipient::withLink($email, $token);
+    }
+
+    /**
+     * Only where something is left to find after the address is forgotten: a name, or a named
+     * survey's answers. An address that cannot be decrypted (another application key) leaves no
+     * fingerprint and never stops the closing.
+     */
+    private function fingerprintGuests(SurveyId $surveyId): void
+    {
+        $named = SurveyModel::query()->whereKey($surveyId->value)->where('anonymous', false)->exists();
+        $guests = SurveyRecipientModel::query()
+            ->where('survey_id', $surveyId->value)
+            ->whereNull('user_id')
+            ->whereNotNull('guest_email')
+            ->when(! $named, static fn ($query) => $query->whereNotNull('guest_name'));
+
+        foreach ($guests->lazyById() as $guest) {
+            /** @var SurveyRecipientModel $guest */
+            $email = $guest->readableEmail();
+            if ($email === null) {
+                Log::warning('surveys: the address of a guest could not be read when closing', ['survey_id' => $surveyId->value, 'recipient_id' => $guest->id]);
+
+                continue;
+            }
+
+            SurveyRecipientModel::query()->whereKey($guest->id)->whereNotNull('guest_email')->update(['email_fingerprint' => AddressMarks::fingerprint($surveyId->value, $email)]);
+        }
     }
 
     private function publicLinkRecipientWith(SurveyId $surveyId, string $reference): ?AccessLinkRecipient

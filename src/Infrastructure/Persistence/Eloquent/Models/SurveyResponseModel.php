@@ -19,6 +19,8 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Concerns\UsesRandomUuids
  * @property string|null $user_id
  * @property string|null $guest_name
  * @property bool $verified
+ * @property string|null $recipient_id the guest who sent it, only on named surveys
+ * @property bool $person_removed its person was erased, and its texts and files with them
  */
 final class SurveyResponseModel extends Model
 {
@@ -35,7 +37,7 @@ final class SurveyResponseModel extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['survey_id', 'submitted_on', 'user_id', 'guest_name', 'verified'];
+    protected $fillable = ['survey_id', 'submitted_on', 'user_id', 'guest_name', 'verified', 'recipient_id', 'person_removed'];
 
     /**
      * @return HasMany<SurveyAnswerModel, $this>
@@ -50,6 +52,6 @@ final class SurveyResponseModel extends Model
      */
     protected function casts(): array
     {
-        return ['submitted_on' => 'date', 'verified' => 'boolean'];
+        return ['submitted_on' => 'date', 'verified' => 'boolean', 'person_removed' => 'boolean'];
     }
 }

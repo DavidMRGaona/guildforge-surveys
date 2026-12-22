@@ -146,27 +146,35 @@ final readonly class SurveyLifecycleService
      */
     public function open(SurveyId $id, ?DateTimeImmutable $now = null, bool $notify = true): OpenedSurveyDTO
     {
-        $survey = $this->surveys->findOrFail($id);
+        // Read once its row is held, and its audience after that: an erasure holds the same row, so
+        // a guest erased meanwhile is not taken again from what was read before
+        [$survey, $guestTokens, $resumed] = DB::transaction(function () use ($id, $now): array {
+            $survey = $this->surveys->findForUpdate($id);
 
-        if ($survey->wasOpened()) {
-            $survey->open($now ?? now()->toDateTimeImmutable());
-            $this->surveys->save($survey);
+            if ($survey->wasOpened()) {
+                $survey->open($now ?? now()->toDateTimeImmutable());
+                $this->surveys->save($survey);
 
-            return new OpenedSurveyDTO($survey->id(), [], $survey->publicToken());
-        }
+                return [$survey, [], true];
+            }
 
-        $audience = $this->audiences->resolve($survey);
+            $audience = $this->audiences->resolve($survey);
 
-        $guestTokens = [];
-        foreach ($audience->guests as $guest) {
-            $guestTokens[$guest->reference] = $this->token();
-        }
-        $survey->open($now ?? now()->toDateTimeImmutable(), $audience->count(), $survey->isPublicLinkEnabled() ? $this->token() : null);
+            $guestTokens = [];
+            foreach ($audience->guests as $guest) {
+                $guestTokens[$guest->reference] = $this->token();
+            }
 
-        DB::transaction(function () use ($survey, $audience, $guestTokens): void {
+            $survey->open($now ?? now()->toDateTimeImmutable(), $audience->count(), $survey->isPublicLinkEnabled() ? $this->token() : null);
             $this->surveys->save($survey);
             $this->recipients->fix($survey->id(), $audience, $guestTokens);
+
+            return [$survey, $guestTokens, false];
         });
+
+        if ($resumed) {
+            return new OpenedSurveyDTO($survey->id(), [], $survey->publicToken());
+        }
 
         // Right after the commit and before the notices (which may throw). Only the first opening: the
         // early return above is a repeat. The actor is whoever is acting now: the person on the site, or the system in the worker and the scheduler
@@ -209,9 +217,13 @@ final readonly class SurveyLifecycleService
      */
     public function renewPublicLink(SurveyId $id): PublicLinkDTO
     {
-        $survey = $this->surveys->findOrFail($id);
-        $survey->renewPublicToken($this->token());
-        $this->surveys->save($survey);
+        $survey = DB::transaction(function () use ($id): Survey {
+            $survey = $this->surveys->findForUpdate($id);
+            $survey->renewPublicToken($this->token());
+            $this->surveys->save($survey);
+
+            return $survey;
+        });
 
         return new PublicLinkDTO((string) $survey->publicToken(), $survey->publicLinkMode());
     }

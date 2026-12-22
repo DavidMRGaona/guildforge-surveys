@@ -2,7 +2,7 @@
 
 Encuestas para la plataforma GuildForge: formularios al estilo de un formulario web, sondeos rápidos de una pregunta y encuestas al terminar una mesa, una campaña, un torneo o un evento.
 
-Requiere el core de GuildForge `^3.110.0`.
+Requiere el core de GuildForge `^3.117.0`.
 
 ## Qué hace
 
@@ -107,6 +107,24 @@ Una encuesta anónima guarda sus respuestas sin ningún vínculo con la persona:
 Sus resultados se muestran al cerrarla (o antes, si tiene los resultados en directo, que debilitan el anonimato) y solo con un mínimo de respuestas, que se aplica también a cada pregunta, al texto libre y a la exportación. El mínimo solo cuenta las respuestas con participación (cuentas, invitados y direcciones verificadas): las del enlace público abierto salen en los resultados, pero no ayudan a alcanzarlo, porque alguien podría enviar respuestas de relleno y deducir otra restándolas. La exportación de una encuesta anónima no lleva ni persona ni fecha. Nunca se muestra quién ha respondido.
 
 La garantía es frente a quien usa la aplicación, panel incluido; quien tenga acceso directo a la base de datos queda fuera.
+
+## Datos personales
+
+El módulo ofrece sus datos con el contrato del core (`registerPersonalDataSources()`, requiere core ≥ 3.117):
+
+| Fuente | Qué cubre | Al borrar |
+|---|---|---|
+| `surveys.participation` | Encuestas recibidas, participación, respuestas con nombre y archivos | Invitado: "Invitado/a" donde había un nombre, sin email, referencia ni enlaces. Cuenta: se queda su id. En los dos casos se vacían los textos y se borran los archivos. Los recuentos no cambian |
+| `surveys.organization` | Encuestas que organiza, crea, cambia, envía a revisión o revisa, plantillas y encuesta elegida para el final de una actividad | Se quedan los ids. El motivo de un rechazo pasa a "Motivo retirado" |
+
+- **Anónimas**: nunca se leen ni se tocan sus respuestas. La copia no dice si la persona respondió, ni da la fecha del recordatorio, que lo delataría.
+- **Invitados por email**: mientras la encuesta admite respuestas se compara la dirección cifrada. Al cerrarla queda `email_fingerprint`, un HMAC por encuesta con la clave de la aplicación, si hay algo que encontrar después. Si cambia la clave, esos datos esperan al plazo.
+- **`surveys_responses.recipient_id`** une una respuesta con su invitado solo en las encuestas con nombre.
+- **Una respuesta por persona**: si se borra a quien ya respondió en una encuesta abierta con enlace verificado, queda el HMAC de su dirección en `guest_reference`, y no recibe otro enlace. No se crea si la fecha de cierre ya pasó o si la dirección no se puede descifrar. Se borra al cerrar. En una encuesta que nadie cierra (en revisión o rechazada), la borra la tarea diaria con la misma regla que a los invitados, o en cuanto termina si el plazo está desactivado. Sin fecha de cierre se queda mientras siga abierta.
+- **Nombres que son un email**: hay actividades que dan el email cuando no tienen nombre. `GuestName` no lo guarda como nombre, y `AddressNames` limpia los anteriores al cerrar y en la tarea diaria.
+- **Archivos**: se borran del disco privado después del commit. Si falla, los recoge `surveys:prune-files`.
+- **Bloqueo**: el borrado retiene de una vez y por orden de id las encuestas de la persona, para las dos fuentes (`SurveyLocks`). Todo lo que guarda una encuesta o sus destinatarios retiene su fila (`findForUpdate()`) y lee después. Nunca guardes una encuesta leída con `find()` o `findOrFail()`: devolvería lo que se borró entre medias. `ErasureRacesTest` cubre cada caso.
+- **`surveys:anonymize-guests`** (04:50) anonimiza a los invitados al pasar el plazo de **Privacidad** del core, leído en cada pasada. Desactivado, no toca a ningún invitado. Ilegible, no toca nada. Cuenta desde el cierre, o desde la fecha de cierre si la encuesta se quedó en revisión. Sin fecha de cierre, cada invitado tiene un año desde el último correo o su respuesta, y después el plazo. Una respuesta ya anonimizada que conserve algún dato se vuelve a limpiar.
 
 ## Actividad para otros módulos
 

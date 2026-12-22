@@ -13,6 +13,10 @@ use Modules\Surveys\Domain\ValueObjects\SurveyId;
 
 interface ResponseStoreInterface
 {
+    /**
+     * Whether the survey went to this account, and the account is still somebody's: one that was
+     * anonymized answers nothing more.
+     */
     public function isRecipient(SurveyId $surveyId, string $userId): bool;
 
     /**
@@ -28,7 +32,7 @@ interface ResponseStoreInterface
 
     /**
      * Stores the participation ("already answered") and the response with its values, all or
-     * nothing. Nothing links one to the other.
+     * nothing. Nothing links one to the other on an anonymous survey.
      *
      * @param  string|null  $participantUserId  account that answered (null for guests and the public link)
      * @param  string|null  $participantTokenHash  guest link hash (null for accounts and the public link)
@@ -37,6 +41,7 @@ interface ResponseStoreInterface
      * @param  string|null  $responseGuestName  only on named surveys
      * @param  list<AnswerValue>  $values
      * @param  list<StoredAnswerFile>  $files  the files the values point at
+     * @param  string|null  $responseRecipientId  the guest's recipient, only on named surveys
      *
      * @throws AlreadyAnsweredException
      */
@@ -49,5 +54,6 @@ interface ResponseStoreInterface
         ?string $responseGuestName,
         array $values,
         array $files = [],
+        ?string $responseRecipientId = null,
     ): void;
 }

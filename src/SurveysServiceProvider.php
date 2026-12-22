@@ -15,6 +15,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Surveys\Contracts\SubjectEndSurveyChoiceInterface;
 use App\Application\Surveys\Contracts\SurveySubjectLinksInterface;
@@ -50,6 +51,7 @@ use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
 use Modules\Surveys\Application\Contracts\TrendsQueryInterface;
 use Modules\Surveys\Application\Services\TrendsService;
+use Modules\Surveys\Console\Commands\AnonymizeGuestsCommand;
 use Modules\Surveys\Console\Commands\CloseDueSurveysCommand;
 use Modules\Surveys\Console\Commands\PruneAnswerFilesCommand;
 use Modules\Surveys\Console\Commands\SendScheduledSurveysCommand;
@@ -81,6 +83,8 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSur
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSurveyResultsQuery;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentSurveyTemplateRepository;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories\EloquentTrendsQuery;
+use Modules\Surveys\Infrastructure\PersonalData\OrganizationPersonalDataSource;
+use Modules\Surveys\Infrastructure\PersonalData\ParticipationPersonalDataSource;
 use Modules\Surveys\Infrastructure\Search\RefreshesSurveySearchDocuments;
 use Modules\Surveys\Infrastructure\Search\SurveySearchSource;
 use Modules\Surveys\Infrastructure\Services\ChannelSurveyAnnouncer;
@@ -288,6 +292,7 @@ final class SurveysServiceProvider extends ModuleServiceProvider
                 SendSurveyRemindersCommand::class,
                 SendScheduledSurveysCommand::class,
                 PruneAnswerFilesCommand::class,
+                AnonymizeGuestsCommand::class,
             ]);
         }
     }
@@ -313,6 +318,11 @@ final class SurveysServiceProvider extends ModuleServiceProvider
             // Removes answer files left behind by responses that failed after storing them
             $schedule->command('surveys:prune-files')
                 ->daily()
+                ->withoutOverlapping(60);
+
+            // Guests lose their data once the period chosen in the core's «Privacidad» page has passed
+            $schedule->command('surveys:anonymize-guests')
+                ->dailyAt('04:50')
                 ->withoutOverlapping(60);
         });
     }
@@ -570,6 +580,17 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [ResponseActivitySource::class];
+    }
+
+    /**
+     * What the module keeps of people (core#1055): the surveys they were sent and answered, and
+     * the ones they run.
+     *
+     * @return list<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [ParticipationPersonalDataSource::class, OrganizationPersonalDataSource::class];
     }
 
     /**

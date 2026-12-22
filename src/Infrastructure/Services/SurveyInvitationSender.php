@@ -72,6 +72,12 @@ final readonly class SurveyInvitationSender implements SurveyNotifierInterface
             UserModel::query()->whereKey($recipient->userId)->whereNull('anonymized_at')->first()
                 ?->notify($mail(route('surveys.respond', $surveyId->value)));
         } elseif ($recipient->email !== null && $recipient->token !== null) {
+            // The last time they were written to: a survey that never closes counts from it
+            SurveyRecipientModel::query()
+                ->where('survey_id', $surveyId->value)
+                ->where('token_hash', hash('sha256', $recipient->token))
+                ->whereNotNull('notified_at')
+                ->update(['notified_at' => now()]);
             Notification::route('mail', $recipient->email)->notify($mail(route('surveys.guest', [$surveyId->value, $recipient->token])));
         }
     }
@@ -89,7 +95,12 @@ final readonly class SurveyInvitationSender implements SurveyNotifierInterface
         InvitedRecipients::reachable($recipients->whereNull($claimColumn))->chunkById(self::CHUNK, function ($chunk) use ($survey, $claimColumn, $reminder, $closesAt, $siteName, &$sent): void {
             foreach ($chunk as $recipient) {
                 /** @var SurveyRecipientModel $recipient */
-                $claimed = SurveyRecipientModel::query()->whereKey($recipient->id)->whereNull($claimColumn)->update([$claimColumn => now()]);
+                // Still somebody: a guest erased since this batch was read is mailed nothing
+                $claimed = SurveyRecipientModel::query()
+                    ->whereKey($recipient->id)
+                    ->whereNull($claimColumn)
+                    ->where(static fn (Builder $query): Builder => $query->whereNotNull('user_id')->orWhereNotNull('guest_email'))
+                    ->update([$claimColumn => now()]);
                 if ($claimed !== 1) {
                     continue;
                 }

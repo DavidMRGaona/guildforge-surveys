@@ -258,10 +258,17 @@ onBeforeUnmount(() => {
         </p>
 
         <template v-else-if="chartType === 'list'">
-            <p v-if="question.texts.length === 0" class="text-sm text-base-secondary">
+            <p
+                v-if="question.texts.length === 0 && question.removed === 0"
+                class="text-sm text-base-secondary"
+            >
                 {{ t('surveys.results.no_texts') }}
             </p>
-            <ul v-else class="max-h-96 space-y-2 overflow-y-auto" data-testid="texts">
+            <ul
+                v-if="question.texts.length > 0"
+                class="max-h-96 space-y-2 overflow-y-auto"
+                data-testid="texts"
+            >
                 <li
                     v-for="(text, index) in question.texts"
                     :key="index"
@@ -494,5 +501,13 @@ onBeforeUnmount(() => {
                 </ul>
             </div>
         </template>
+
+        <p
+            v-if="question.removed > 0 && !question.belowMinimum"
+            class="text-sm text-base-secondary"
+            data-testid="removed-texts"
+        >
+            {{ t('surveys.results.removed_texts', { count: question.removed }, question.removed) }}
+        </p>
     </div>
 </template>

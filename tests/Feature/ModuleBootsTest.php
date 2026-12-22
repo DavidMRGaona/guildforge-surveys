@@ -22,13 +22,13 @@ final class ModuleBootsTest extends ModuleTestCase
         $this->assertNotNull($this->app->getProvider(SurveysServiceProvider::class));
     }
 
-    public function test_manifest_requires_the_core_with_editable_mails(): void
+    public function test_manifest_requires_the_core_with_personal_data_and_retention_periods(): void
     {
         /** @var array{requires: array{core: string}, storesUtc: bool} $manifest */
         $manifest = json_decode((string) file_get_contents(__DIR__.'/../../module.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        // Editable mails (core#1005) arrived in 3.110.0, after usage events (3.105.0), users.bot_key (3.94.0) and the activity contract (3.86.0)
-        $this->assertSame('^3.110.0', $manifest['requires']['core']);
+        // Personal data sources and retention periods (core#1055, core#1056) arrived in 3.117.0, after editable mails (3.110.0), usage events (3.105.0), users.bot_key (3.94.0) and the activity contract (3.86.0)
+        $this->assertSame('^3.117.0', $manifest['requires']['core']);
         $this->assertTrue($manifest['storesUtc']);
     }
 }
