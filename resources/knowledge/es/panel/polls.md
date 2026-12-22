@@ -15,7 +15,7 @@ Los sondeos son encuestas de una sola pregunta, pensados para decidir algo rápi
 
 ## Sondeo rápido
 
-Una votación: «¿Qué juego ponemos en las jornadas?», «¿Hacemos la cena después del torneo?».
+Una votación: "¿Qué juego ponemos en las jornadas?", "¿Hacemos la cena después del torneo?".
 
 1. En **Encuestas**, pulsa **Sondeo rápido**.
 2. Escribe la **Pregunta** y sus opciones (dos como mínimo).
@@ -29,7 +29,7 @@ Por defecto, quien vota ve los resultados en directo. Si es anónimo, eso debili
 Para cuadrar una fecha, como la próxima asamblea o una partida larga.
 
 1. En **Encuestas**, pulsa **Sondeo de disponibilidad**.
-2. Escribe la **Pregunta** (por ejemplo, «¿Qué día hacemos la asamblea?»).
+2. Escribe la **Pregunta** (por ejemplo, "¿Qué día hacemos la asamblea?").
 3. En **Fechas propuestas**, pulsa **Añadir fecha** por cada opción, de 2 a 30. Cada una tiene **Día** y, si quieres, **Desde** y **Hasta**. Sin hora, la fecha vale para todo el día. Si **Hasta** es anterior a **Desde**, la franja acaba al día siguiente (útil para partidas nocturnas).
 4. Confirma. Se crea como borrador y se abre su ficha: elige la audiencia y pulsa **Abrir**.
 
@@ -39,7 +39,7 @@ Cada persona marca **Sí**, **Si hace falta** o **No** en cada fecha. Las que de
 
 ## Fijar la fecha
 
-En los resultados, cada fecha muestra cuántos dijeron sí, si hace falta y no. La **Mejor opción** es la que tiene más «Sí» y, si empatan, más «Si hace falta».
+En los resultados, cada fecha muestra cuántos dijeron sí, si hace falta y no. La **Mejor opción** es la que tiene más "Sí" y, si empatan, más "Si hace falta".
 
 1. Cierra el sondeo con **Cerrar** (o espera a su fecha de cierre).
 2. En sus resultados, pulsa **Fijar fecha**.

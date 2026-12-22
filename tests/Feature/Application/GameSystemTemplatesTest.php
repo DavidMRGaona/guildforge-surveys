@@ -203,7 +203,7 @@ final class GameSystemTemplatesTest extends ModuleTestCase
 
         $this->assertSame('type-default', $choice->selected);
         $this->assertSame([
-            'type-default' => 'Plantilla de su sistema de juego: «Torneo de juego de ejemplo»',
+            'type-default' => 'Plantilla de su sistema de juego: "Torneo de juego de ejemplo"',
             'template:'.$this->otherTemplate->id()->value => 'Otra plantilla de ejemplo',
             'template:'.$this->typeTemplate->id()->value => 'Torneo de ejemplo',
             'own' => 'Una encuesta propia',
@@ -216,7 +216,7 @@ final class GameSystemTemplatesTest extends ModuleTestCase
     {
         $this->playing('system-2');
 
-        $this->assertSame('Plantilla del tipo: «Torneo de ejemplo»', $this->labels($this->forForm()->options)['type-default']);
+        $this->assertSame('Plantilla del tipo: "Torneo de ejemplo"', $this->labels($this->forForm()->options)['type-default']);
     }
 
     public function test_the_form_of_a_subject_being_created_says_the_game_system_decides(): void
@@ -225,7 +225,7 @@ final class GameSystemTemplatesTest extends ModuleTestCase
 
         $this->assertInstanceOf(EndSurveyChoiceDTO::class, $choice);
         $this->assertSame(
-            'La de su sistema de juego o, si no tiene, la del tipo: «Torneo de ejemplo»',
+            'La de su sistema de juego o, si no tiene, la del tipo: "Torneo de ejemplo"',
             $this->labels($choice->options)['type-default'],
         );
     }

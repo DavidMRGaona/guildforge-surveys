@@ -19,10 +19,10 @@ El módulo trae doce plantillas pensadas para una asociación de rol y wargames,
 
 | Para | Plantillas |
 |---|---|
-| Rol | «Partida de rol» (mesas sueltas), «Sesión de campaña» (corta) y «Campaña completa» |
-| Torneos | «Torneo de wargames» y sus variantes de Warhammer 40.000, Age of Sigmar, Kill Team y Blood Bowl, que repiten la parte general y añaden una sección del juego |
-| Eventos | «Evento de la asociación» (jornadas, puertas abiertas) |
-| Junta | «Satisfacción de los socios», «Interés por actividades y sistemas» y «Disponibilidad de días y franjas» |
+| Rol | "Partida de rol" (mesas sueltas), "Sesión de campaña" (corta) y "Campaña completa" |
+| Torneos | "Torneo de wargames" y sus variantes de Warhammer 40.000, Age of Sigmar, Kill Team y Blood Bowl, que repiten la parte general y añaden una sección del juego |
+| Eventos | "Evento de la asociación" (jornadas, puertas abiertas) |
+| Junta | "Satisfacción de los socios", "Interés por actividades y sistemas" y "Disponibilidad de días y franjas" |
 
 Llegan al instalar el módulo o con la actualización que las trae, y pasan a ser las de cada tipo de actividad donde no había ninguna elegida. Las variantes de cada juego se asignan a mano en **Ajustes de encuestas**, en **Plantilla por sistema de juego**.
 
@@ -40,7 +40,7 @@ Puedes cambiarlas o borrarlas: una plantilla que hayas cambiado nunca se pisa, y
 
 ## Claves estables
 
-La **Clave estable** es el nombre interno de una pregunta, en minúsculas, sin espacios y empezando por una letra (por ejemplo, «diversion» o «volveria»). Identifica la pregunta en todas las encuestas hechas con la plantilla, aunque cambie su texto, y es lo que permite seguirla en las tendencias.
+La **Clave estable** es el nombre interno de una pregunta, en minúsculas, sin espacios y empezando por una letra (por ejemplo, "diversion" o "volveria"). Identifica la pregunta en todas las encuestas hechas con la plantilla, aunque cambie su texto, y es lo que permite seguirla en las tendencias.
 
 - Una pregunta con clave no puede cambiar de tipo, ni en la plantilla ni en las encuestas que la copian: si cambiara, sus respuestas ya no se podrían comparar.
 - Las preguntas que se añaden a mano en una encuesta no llevan clave: no entran en las tendencias.

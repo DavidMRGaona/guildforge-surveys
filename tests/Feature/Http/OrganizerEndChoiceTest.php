@@ -74,7 +74,7 @@ final class OrganizerEndChoiceTest extends ModuleTestCase
                 ->where('endChoice.ownValue', 'own')
                 ->where('endChoice.locked', false)
                 ->where('endChoice.url', route('surveys.manage.end-choice', [ExampleThingSource::TYPE, 'thing-1']))
-                ->where('endChoice.options.0', ['value' => 'type-default', 'label' => 'Plantilla del tipo: «Valoración de ejemplo»'])
+                ->where('endChoice.options.0', ['value' => 'type-default', 'label' => 'Plantilla del tipo: "Valoración de ejemplo"'])
                 ->has('endChoice.options', 4)
                 ->has('endChoice.baseTemplates', 2));
     }

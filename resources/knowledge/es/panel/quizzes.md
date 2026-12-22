@@ -26,7 +26,7 @@ Las demás preguntas (texto, escalas…) pueden seguir en la encuesta: no puntú
 
 - Una pregunta solo da sus puntos si se eligen **exactamente** sus opciones correctas. En las casillas, marcar una correcta de menos o una incorrecta de más da 0.
 - Una pregunta sin ninguna opción marcada como correcta no puntúa.
-- Las preguntas puntuadas no admiten «Otra».
+- Las preguntas puntuadas no admiten "Otra".
 - Solo las encuestas pueden ser cuestionarios, no los sondeos.
 
 ## Qué ve quien responde
@@ -46,6 +46,6 @@ En una encuesta anónima no hay clasificación. Si alguna pregunta puntuada tien
 
 ## Si algo no sale bien
 
-- **«Marca la respuesta correcta de al menos una pregunta.»**: un cuestionario necesita al menos una pregunta puntuada.
-- **«Esta pregunta admite una sola respuesta: marca solo una opción correcta.»**: en opción única y desplegable solo hay una correcta.
-- **«Otra» no se admite en una pregunta puntuada**: quita **Permitir «Otra» con texto libre** de esa pregunta.
+- **"Marca la respuesta correcta de al menos una pregunta."**: un cuestionario necesita al menos una pregunta puntuada.
+- **"Esta pregunta admite una sola respuesta: marca solo una opción correcta."**: en opción única y desplegable solo hay una correcta.
+- **"Otra" no se admite en una pregunta puntuada**: quita **Permitir "Otra" con texto libre** de esa pregunta.

@@ -402,7 +402,7 @@ describe('Results', () => {
 
         expect(article.find('[data-chart]').exists()).toBe(false);
         expect(article.find('#hide-q-file').exists()).toBe(false);
-        expect(article.text()).toContain('nunca se muestran a quien responde');
+        expect(article.text()).toContain('Nunca se muestran a quien responde');
         expect(files).toHaveLength(2);
         expect(files[0]?.get('img').attributes('src')).toBe(photo.previewUrl);
         expect(files[0]?.get('a[download]').attributes('href')).toBe(photo.url);

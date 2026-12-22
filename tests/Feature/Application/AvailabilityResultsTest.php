@@ -131,7 +131,7 @@ final class AvailabilityResultsTest extends ModuleTestCase
 
         $mail = new SurveyClosingSummary($this->app->make(ClosingSummaryService::class)->for($id), $id->value, inPanel: false, siteName: 'Asociación de ejemplo');
         $text = implode("\n", $mail->toMail($this->people[0])->introLines);
-        $this->assertStringContainsString('**¿Qué día os viene bien?**: las fechas que más gente puede son «sábado, 5 de diciembre de 2026» y «viernes, 11 de diciembre de 2026, de 17:00 a 21:00» (1 sí y 1 si hace falta de 2 cada una).', $text);
+        $this->assertStringContainsString('**¿Qué día os viene bien?**: las fechas que más gente puede son "sábado, 5 de diciembre de 2026" y "viernes, 11 de diciembre de 2026, de 17:00 a 21:00" (1 sí y 1 si hace falta de 2 cada una).', $text);
     }
 
     private function openAvailability(bool $anonymous): SurveyId

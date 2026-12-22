@@ -27,7 +27,7 @@ function endChoice(
 ): NonNullable<ManageSubjectProps['endChoice']> {
     return {
         options: [
-            { value: 'type-default', label: 'Plantilla del tipo: «Valoración»' },
+            { value: 'type-default', label: 'Plantilla del tipo: "Valoración"' },
             { value: 'template:2', label: 'Torneo de ejemplo' },
             { value: 'own', label: 'Una encuesta propia' },
             { value: 'none', label: 'Ninguna' },
@@ -87,7 +87,7 @@ describe('Subject', () => {
         const wrapper = mount(Subject, { props: props({ endChoice: endChoice() }) });
 
         expect(wrapper.text()).toContain('Encuesta al terminar');
-        expect(wrapper.text()).toContain('Plantilla del tipo: «Valoración»');
+        expect(wrapper.text()).toContain('Plantilla del tipo: "Valoración"');
         expect(wrapper.text()).not.toContain('Partir de');
 
         await wrapper
@@ -174,7 +174,7 @@ describe('Subject', () => {
                 subject: { ...props().subject, status: 'ended' },
                 prepareUrl: '/encuestas/sujeto/example-thing/thing-1/preparar',
                 prepareTemplates: [
-                    { value: 'type-default', label: 'Plantilla del tipo: «Valoración»' },
+                    { value: 'type-default', label: 'Plantilla del tipo: "Valoración"' },
                     { value: 'template:2', label: 'Quedada de ejemplo' },
                 ],
             }),

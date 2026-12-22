@@ -22,7 +22,7 @@ Los resultados muestran cuántas personas han respondido y qué ha contestado la
 
 - **Participación**: cuántas respuestas hay y la **Tasa de respuesta** sobre su audiencia. Sin audiencia fija, como con el enlace público abierto, no hay tasa.
 - **Una tarjeta por pregunta**, con cuántas personas la respondieron y su gráfico. Cada tipo se muestra a su manera:
-  - Opciones: barras o sectores con el número y el porcentaje de cada opción. Lo escrito en «Otra» sale aparte.
+  - Opciones: barras o sectores con el número y el porcentaje de cada opción. Lo escrito en "Otra" sale aparte.
   - Escalas y estrellas: barras con la **Media** y la **Mediana**.
   - Cuadrícula y disponibilidad: barras apiladas, una por fila o por fecha.
   - Ordenar: puntos o puestos de cada opción, y su posición media.
@@ -42,7 +42,7 @@ La guía de anonimato explica por qué.
 ## Elegir qué se muestra
 
 1. Pulsa **Configurar resultados**.
-2. Elige el tipo de cada **Gráfico de «…»**, entre los que encajan con su pregunta: **Barras**, **Sectores**, **Barras apiladas** o **Lista**.
+2. Elige el tipo de cada **Gráfico de "…"**, entre los que encajan con su pregunta: **Barras**, **Sectores**, **Barras apiladas** o **Lista**.
 3. En **Preguntas ocultas**, marca las que no quieres mostrar. No salen en esta página ni a quien responde (si ve los resultados), pero la exportación las incluye.
 4. Guarda.
 

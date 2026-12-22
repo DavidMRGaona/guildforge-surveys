@@ -25,7 +25,7 @@ Las encuestas sirven para preguntar a la gente de {{site_name}}: valorar una par
 ## Generales o de una actividad
 
 - **General**: va a toda la asociación o a una parte. Eliges la audiencia: todas las personas con cuenta, solo socios o algunos roles. Se crea en el panel.
-- **De una actividad**: va a quienes participaron en una mesa, una sesión de campaña, una campaña, un torneo o un evento. Las pantallas llaman «sujeto» a esa actividad. Cada módulo instalado ofrece sus actividades, y quien las organiza gestiona sus encuestas desde la web, sin entrar en el panel.
+- **De una actividad**: va a quienes participaron en una mesa, una sesión de campaña, una campaña, un torneo o un evento. Las pantallas llaman "sujeto" a esa actividad. Cada módulo instalado ofrece sus actividades, y quien las organiza gestiona sus encuestas desde la web, sin entrar en el panel.
 
 Lo habitual en una actividad es la **encuesta al terminar**: cuando la actividad acaba, se prepara sola con una plantilla y se envía, o se ofrece a quien la organiza para que la envíe.
 
@@ -62,7 +62,7 @@ Ninguno de los tres permisos se concede solo: se dan a cada rol en **Roles**.
 
 ## Dónde está cada cosa
 
-- En el menú lateral, el grupo **Comunicación** tiene **Encuestas**; **Plantillas** y **Tendencias** aparecen debajo de **Encuestas**. Los ajustes están en **Sistema** → **Configuración** → **Encuestas**.
+- En el menú lateral, el grupo **Comunicación** tiene **Encuestas**, y **Plantillas** y **Tendencias** aparecen debajo de **Encuestas**. Los ajustes están en **Sistema** → **Configuración** → **Encuestas**.
 - En el escritorio, el widget **Encuestas pendientes de revisión** avisa de lo que espera un moderador.
 - En el formulario de cada mesa, campaña, torneo o evento, el campo **Encuesta al terminar** elige qué encuesta sale cuando acaba.
 

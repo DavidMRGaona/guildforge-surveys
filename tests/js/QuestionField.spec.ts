@@ -83,7 +83,7 @@ describe('QuestionField', () => {
             })
         );
 
-        expect(wrapper.text()).toContain('Las que dejes sin marcar cuentan como «No».');
+        expect(wrapper.text()).toContain('Las que dejes sin marcar cuentan como "No".');
         // Always answered, so never marked as required
         expect(wrapper.text()).not.toContain('Obligatoria');
         expect(wrapper.findAll('[role="radiogroup"]')).toHaveLength(2);

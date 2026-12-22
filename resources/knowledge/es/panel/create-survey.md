@@ -44,9 +44,9 @@ Mientras es un borrador puedes cambiarlo todo. Con la encuesta abierta, las preg
 
 ## Si algo no sale bien
 
-- **«Añade al menos una pregunta.»**: una encuesta necesita una pregunta como mínimo.
-- **«Añade al menos dos opciones.»**: las preguntas de opciones necesitan dos o más.
-- **«Esta pregunta tiene clave estable: no puede cambiar de tipo.»**: viene de una plantilla. Crea otra pregunta si necesitas otro tipo.
-- **«No se puede abrir: su fecha de cierre ya ha pasado o ya no es un borrador.»**: cambia el **Cierre** a una fecha futura, o duplícala si ya se abrió.
+- **"Añade al menos una pregunta."**: una encuesta necesita una pregunta como mínimo.
+- **"Añade al menos dos opciones."**: las preguntas de opciones necesitan dos o más.
+- **"Esta pregunta tiene clave estable: no puede cambiar de tipo."**: viene de una plantilla. Crea otra pregunta si necesitas otro tipo.
+- **"No se puede abrir: su fecha de cierre ya ha pasado o ya no es un borrador."**: cambia el **Cierre** a una fecha futura, o duplícala si ya se abrió.
 
 [[action:filament.admin.resources.surveys.create|Crear una encuesta]]

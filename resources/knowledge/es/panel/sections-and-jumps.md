@@ -17,12 +17,12 @@ Una encuesta puede repartirse en **secciones**. Quien responde ve una sección p
 
 Una encuesta tras una jornada de puertas abiertas:
 
-- **Sección 1**: «¿Habías jugado antes a rol?» (opción única: «Sí» / «No»).
-- **Sección 2**: preguntas para quien ya jugaba («¿Qué sistemas conoces?»).
-- **Sección 3**: preguntas para quien empieza («¿Qué te ha parecido la primera partida?»).
-- **Sección 4**: preguntas para todos («¿Volverías?»).
+- **Sección 1**: "¿Habías jugado antes a rol?" (opción única: "Sí" / "No").
+- **Sección 2**: preguntas para quien ya jugaba ("¿Qué sistemas conoces?").
+- **Sección 3**: preguntas para quien empieza ("¿Qué te ha parecido la primera partida?").
+- **Sección 4**: preguntas para todos ("¿Volverías?").
 
-Con saltos: en la sección 1, «Sí» lleva a la sección 2 y «No» a la 3. La sección 2 dice, en **Después de esta sección**, que se va a la 4, para no pasar por la 3. Cada persona responde tres secciones y nunca ve las preguntas que no van con ella.
+Con saltos: en la sección 1, "Sí" lleva a la sección 2 y "No" a la 3. La sección 2 dice, en **Después de esta sección**, que se va a la 4, para no pasar por la 3. Cada persona responde tres secciones y nunca ve las preguntas que no van con ella.
 
 ## Crear secciones
 
@@ -44,7 +44,7 @@ Cada sección tiene **Después de esta sección**:
 
 1. En una pregunta de **Opción única** o **Desplegable**, activa **Ir a una sección según la respuesta**.
 2. Para cada opción, elige en **Después de esta opción** adónde lleva: una sección posterior, **Enviar el formulario** o **Lo que diga la sección** (lo que marque **Después de esta sección**).
-3. Si la pregunta permite «Otra», elige también adónde lleva en **Si elige «Otra»**.
+3. Si la pregunta permite "Otra", elige también adónde lleva en **Si elige "Otra"**.
 
 ## Reglas
 
@@ -65,7 +65,7 @@ Una sección por página, con **Paso X de Y**. Si vuelve **Atrás** y cambia una
 
 ## Si algo no sale bien
 
-- **«Solo se puede ir a una sección posterior o enviar el formulario.»**: el salto apunta hacia atrás. Reordena las secciones o elige otra.
-- **«Solo una pregunta de cada sección puede decidir la sección siguiente.»**: quita los saltos de las demás preguntas de la sección, o pásalas a otra.
-- **«La sección de destino ya no existe: elige otra.»**: has borrado la sección a la que llevaba el salto.
-- **«Solo las preguntas de opción única y los desplegables pueden decidir la sección siguiente.»**: cambia el tipo de la pregunta o quita su salto.
+- **"Solo se puede ir a una sección posterior o enviar el formulario."**: el salto apunta hacia atrás. Reordena las secciones o elige otra.
+- **"Solo una pregunta de cada sección puede decidir la sección siguiente."**: quita los saltos de las demás preguntas de la sección, o pásalas a otra.
+- **"La sección de destino ya no existe: elige otra."**: has borrado la sección a la que llevaba el salto.
+- **"Solo las preguntas de opción única y los desplegables pueden decidir la sección siguiente."**: cambia el tipo de la pregunta o quita su salto.

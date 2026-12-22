@@ -139,7 +139,7 @@ final class OrganizerPrepareTest extends ModuleTestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('prepareUrl', route('surveys.manage.prepare', [ExampleThingSource::TYPE, 'thing-1']))
                 ->where('prepareTemplates', [
-                    ['value' => 'type-default', 'label' => 'Plantilla del tipo: «Valoración de ejemplo»'],
+                    ['value' => 'type-default', 'label' => 'Plantilla del tipo: "Valoración de ejemplo"'],
                     ['value' => 'template:'.$other->id()->value, 'label' => 'Torneo de ejemplo'],
                 ]));
     }

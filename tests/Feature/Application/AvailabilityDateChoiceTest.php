@@ -63,7 +63,7 @@ final class AvailabilityDateChoiceTest extends ModuleTestCase
             $message = $mail->toMail($this->people[0]);
             $text = implode("\n", $message->introLines);
 
-            $this->assertSame('Fecha elegida: «Encuesta de ejemplo»', $message->subject);
+            $this->assertSame('Fecha elegida: "Encuesta de ejemplo"', $message->subject);
             $this->assertStringContainsString('Partida de ejemplo', $text);
             $this->assertStringContainsString('Asociación de ejemplo', $text);
             $this->assertStringContainsString('**Viernes, 11 de diciembre de 2026, de 17:00 a 21:00**', $text);

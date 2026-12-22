@@ -40,7 +40,7 @@ Sin **Días abierta**, la encuesta queda abierta hasta que la cierres a mano.
 
 ## Repetir una encuesta
 
-- **Duplicar** crea un borrador con las mismas preguntas y ajustes, sin respuestas, titulado «Copia de …».
+- **Duplicar** crea un borrador con las mismas preguntas y ajustes, sin respuestas, titulado "Copia de …".
 - **Partir de una encuesta anterior** copia en esta actividad cualquiera de tus encuestas: elige la **Encuesta** y pulsa **Copiar aquí**.
 - Si puedes gestionar las plantillas de la asociación, verás también **Guardar como plantilla**.
 
@@ -51,7 +51,7 @@ Sin **Días abierta**, la encuesta queda abierta hasta que la cierres a mano.
 
 ## Si algo no sale bien
 
-- **No aparece «Pregunta a tu gente»**: la actividad se ha cancelado y ya no admite encuestas nuevas.
-- **La encuesta queda «En revisión»**: la organización revisa lo que se cambia en la web. Sale cuando la aprueben.
+- **No aparece "Pregunta a tu gente"**: la actividad se ha cancelado y ya no admite encuestas nuevas.
+- **La encuesta queda "En revisión"**: la organización revisa lo que se cambia en la web. Sale cuando la aprueben.
 
 [[action:profile.show?tab=surveys|Ver mis encuestas]]

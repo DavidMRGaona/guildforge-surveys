@@ -114,7 +114,7 @@ final class SubjectEndSurveyChoiceTest extends ModuleTestCase
         $this->assertNull($choice->editUrl);
         $this->assertSame('surveys.panel.end-survey-field', $choice->guideId);
         $this->assertSame([
-            'type-default' => 'Plantilla del tipo: «Valoración de ejemplo»',
+            'type-default' => 'Plantilla del tipo: "Valoración de ejemplo"',
             'template:'.$this->otherTemplate->id()->value => 'Torneo de ejemplo',
             'own' => 'Una encuesta propia',
             'none' => 'Ninguna',
@@ -135,7 +135,7 @@ final class SubjectEndSurveyChoiceTest extends ModuleTestCase
         $choice = $this->forForm();
 
         $this->assertSame([
-            'type-default' => 'Plantilla del tipo: «Valoración de ejemplo»',
+            'type-default' => 'Plantilla del tipo: "Valoración de ejemplo"',
             'template:'.$forThing->id()->value => 'Valoración de cosas',
             'template:'.$general->id()->value => 'Encuesta general',
             'template:'.$this->otherTemplate->id()->value => 'Torneo de ejemplo',
@@ -251,7 +251,7 @@ final class SubjectEndSurveyChoiceTest extends ModuleTestCase
 
         $choice = $this->forForm(SurveySurface::Web);
         $this->assertSame('survey:'.$survey->id()->value, $choice->selected);
-        $this->assertSame('La encuesta «Torneo de ejemplo»', $this->labels($choice->options)['survey:'.$survey->id()->value]);
+        $this->assertSame('La encuesta "Torneo de ejemplo"', $this->labels($choice->options)['survey:'.$survey->id()->value]);
         $this->assertSame(route('surveys.manage.edit', $survey->id()->value), $choice->editUrl);
     }
 

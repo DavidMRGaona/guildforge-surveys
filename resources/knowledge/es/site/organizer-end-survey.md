@@ -35,7 +35,7 @@ Una encuesta **Programada** sale sola en la fecha que indica **Se enviará el �
 
 No hace falta repartir ningún enlace: al enviarla, se avisa a cada persona invitada, y cada una lo recibe según sus preferencias de avisos. En la encuesta abierta verás **Se ha avisado a las N personas invitadas**. Si aún queda alguien por avisar, esa línea no sale hasta que se haya avisado a todas.
 
-Si quieres recordarla por otro canal (el grupo de la mesa, por ejemplo), pulsa **Copiar enlace**: copia la dirección para responder y el botón pasa a **Copiado**. Ese enlace solo sirve a las personas invitadas que tienen cuenta; quien no la tiene responde con el enlace personal que le llegó por correo, y cualquier otra persona no podrá responder con él.
+Si quieres recordarla por otro canal (el grupo de la mesa, por ejemplo), pulsa **Copiar enlace**: copia la dirección para responder y el botón pasa a **Copiado**. Ese enlace solo sirve a las personas invitadas que tienen cuenta. Quien no la tiene responde con el enlace personal que le llegó por correo, y cualquier otra persona no podrá responder con él.
 
 Para que la escaneen al terminar la partida, pulsa **Mostrar QR**: aparece el código QR de ese mismo enlace, con la dirección debajo para quien no pueda escanearlo. Con **Descargar PNG** te lo guardas como imagen para mandarlo. Con **Imprimir** se abre una hoja lista para imprimir o guardar como PDF: elige **A4** para un cartel o **4 × A6** para cuatro copias en una hoja A4, que se cortan por las líneas y se dejan en las mesas. Vale lo mismo que el enlace: quien lo escanee inicia sesión y responde si la encuesta va dirigida a esa persona. Cuando la encuesta se cierra, el código ya no sirve para responder.
 
