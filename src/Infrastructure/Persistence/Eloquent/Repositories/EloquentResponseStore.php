@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories;
 
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,8 @@ final class EloquentResponseStore implements ResponseStoreInterface
 {
     public function isRecipient(SurveyId $surveyId, string $userId): bool
     {
-        return SurveyRecipientModel::query()->where('survey_id', $surveyId->value)->where('user_id', $userId)->exists();
+        return SurveyRecipientModel::query()->where('survey_id', $surveyId->value)->where('user_id', $userId)->exists()
+            && ! UserModel::withTrashed()->whereKey($userId)->whereNotNull('anonymized_at')->exists();
     }
 
     public function guestRecipient(SurveyId $surveyId, string $tokenHash): ?GuestRecipient
@@ -31,7 +33,7 @@ final class EloquentResponseStore implements ResponseStoreInterface
             ->where('token_hash', $tokenHash)
             ->first();
 
-        return $recipient === null ? null : new GuestRecipient($recipient->guest_name, $recipient->source === SurveyRecipientModel::SOURCE_PUBLIC_LINK);
+        return $recipient === null ? null : new GuestRecipient($recipient->id, $recipient->guest_name, $recipient->source === SurveyRecipientModel::SOURCE_PUBLIC_LINK);
     }
 
     public function hasParticipated(SurveyId $surveyId, ?string $userId, ?string $tokenHash): bool
@@ -56,9 +58,10 @@ final class EloquentResponseStore implements ResponseStoreInterface
         ?string $responseGuestName,
         array $values,
         array $files = [],
+        ?string $responseRecipientId = null,
     ): void {
         try {
-            DB::transaction(static function () use ($surveyId, $participantUserId, $participantTokenHash, $submittedOn, $responseUserId, $responseGuestName, $values, $files): void {
+            DB::transaction(static function () use ($surveyId, $participantUserId, $participantTokenHash, $submittedOn, $responseUserId, $responseGuestName, $responseRecipientId, $values, $files): void {
                 $verified = $participantUserId !== null || $participantTokenHash !== null;
                 if ($verified) {
                     // The unique indexes settle a race between two submissions of the same person
@@ -74,6 +77,7 @@ final class EloquentResponseStore implements ResponseStoreInterface
                     'submitted_on' => $submittedOn->format('Y-m-d'),
                     'user_id' => $responseUserId,
                     'guest_name' => $responseGuestName,
+                    'recipient_id' => $responseRecipientId,
                     // Only says whether it came with a participation, never whose
                     'verified' => $verified,
                 ]);

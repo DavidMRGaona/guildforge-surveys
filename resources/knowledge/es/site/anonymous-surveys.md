@@ -14,6 +14,8 @@ Al empezar una encuesta, arriba verás si es una **Encuesta anónima** o una **E
 
 Tus respuestas se guardan con tu nombre. Quien gestiona la encuesta puede ver qué respondiste, y en las votaciones aparece quién eligió cada opción. Sirve, por ejemplo, para cuadrar una fecha y saber quién puede cada día.
 
+Si se anonimiza tu cuenta, lo que elegiste sigue contando en los resultados sin tu nombre, y se borran los textos y archivos que enviaste.
+
 ## Encuesta anónima
 
 Tus respuestas se guardan sin nada que las relacione contigo:
@@ -25,6 +27,8 @@ Tus respuestas se guardan sin nada que las relacione contigo:
 
 Una encuesta anónima no puede dejar de serlo después.
 
+Como nadie sabe cuáles son tus respuestas, tampoco se pueden borrar ni incluir en la copia de tus datos si las pides. La copia solo dice que recibiste la encuesta.
+
 > [!IMPORTANT]
 > El anonimato protege lo que guardas al responder, no lo que escribes. Si en un texto libre pones tu nombre o algo que solo sabes tú, se podrá saber que eres tú.
 
@@ -34,6 +38,8 @@ Si una encuesta anónima tiene los resultados en directo, se ven mientras está 
 
 ## Si respondes con un enlace sin cuenta
 
-Si una encuesta te pide un correo para enviarte tu enlace, la dirección se guarda cifrada y se borra al cerrar la encuesta. Solo sirve para que cada dirección responda una vez.
+Si una encuesta te pide un correo para enviarte tu enlace, la dirección se guarda cifrada y se borra al cerrar la encuesta. Sirve para que cada dirección responda una vez.
+
+En una encuesta con nombre, tu nombre, tus textos y tus archivos se borran cuando pasa el plazo que fija la asociación desde que se cierra. Hasta entonces puede quedar una huella cifrada de tu dirección, que no permite leerla, para encontrar tus datos si los pides.
 
 [[action:profile.show?tab=surveys|Ver mis encuestas]]

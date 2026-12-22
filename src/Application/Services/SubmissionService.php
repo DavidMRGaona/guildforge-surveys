@@ -123,7 +123,7 @@ final readonly class SubmissionService
             throw SurveyNotAcceptingResponsesException::for($id->value);
         }
 
-        [$participantUserId, $participantTokenHash, $guestName] = $this->identify($survey, $respondent);
+        [$participantUserId, $participantTokenHash, $guest] = $this->identify($survey, $respondent);
 
         [$input, $accepted, $fileErrors] = $this->acceptFiles($survey, $input, $files);
         $submission = Submission::fromInput($survey->definition(), $input);
@@ -146,9 +146,10 @@ final readonly class SubmissionService
                 participantTokenHash: $participantTokenHash,
                 submittedOn: $this->timezone->toDisplay($now),
                 responseUserId: $named ? $participantUserId : null,
-                responseGuestName: $named ? $guestName : null,
+                responseGuestName: $named ? $guest?->name : null,
                 values: $submission->values,
                 files: $stored,
+                responseRecipientId: $named ? $guest?->id : null,
             );
         } catch (Throwable $exception) {
             $this->files->discard($stored);
@@ -256,7 +257,7 @@ final readonly class SubmissionService
     }
 
     /**
-     * @return array{?string, ?string, ?string} participant user id, participant token hash, guest name
+     * @return array{?string, ?string, ?GuestRecipient} participant user id, participant token hash, guest
      *
      * @throws NotInvitedException
      */
@@ -272,7 +273,7 @@ final readonly class SubmissionService
             $hash = hash('sha256', $respondent->token);
             $guest = $this->responses->guestRecipient($id, $hash);
             if ($guest instanceof GuestRecipient) {
-                return [null, $hash, $guest->name];
+                return [null, $hash, $guest];
             }
         }
 

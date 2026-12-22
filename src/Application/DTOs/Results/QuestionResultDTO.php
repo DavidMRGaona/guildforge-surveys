@@ -20,6 +20,7 @@ final readonly class QuestionResultDTO
      *                         least the minimum
      * @param  ?QuizQuestionResultDTO  $quiz  a scored question of a quiz, never for respondents
      * @param  list<StoredAnswerFile>  $files  the files sent to a file question, never for respondents
+     * @param  int  $removed  texts or files that went with the data of whoever sent them, never for respondents
      */
     public function __construct(
         public string $questionId,
@@ -39,5 +40,6 @@ final readonly class QuestionResultDTO
         public ?AvailabilityResultDTO $availability = null,
         public ?QuizQuestionResultDTO $quiz = null,
         public array $files = [],
+        public int $removed = 0,
     ) {}
 }

@@ -245,6 +245,9 @@ return [
         'date' => 'Fecha',
         'person' => 'Persona',
         'other' => 'Otra: :text',
+        'removed_other' => 'texto borrado',
+        'removed_text' => 'Texto borrado',
+        'removed_file' => 'Archivo borrado',
         'score' => 'Nota (sobre :max)',
     ],
 

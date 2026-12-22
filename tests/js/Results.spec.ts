@@ -42,6 +42,7 @@ function question(
         chartType: 'bar',
         chartTypes: ['bar', 'pie'],
         texts: [],
+        removed: 0,
         quiz: null,
         files: [],
         ...overrides,
@@ -435,6 +436,9 @@ describe('Results', () => {
         expect(shown(fileQuestion({ belowMinimum: true }))).toContain(
             'Aún no hay respuestas suficientes'
         );
+        const erased = shown(fileQuestion({ removed: 2 }));
+        expect(erased).toContain('Se han borrado 2 archivos');
+        expect(erased).not.toContain('Nadie ha enviado archivos todavía.');
     });
 
     it('shows a quiz with its mean, spread, leaderboard and how each question went', () => {

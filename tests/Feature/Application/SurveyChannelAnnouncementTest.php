@@ -153,7 +153,7 @@ final class SurveyChannelAnnouncementTest extends ModuleTestCase
                 return $this->inner->audienceMemberWith($surveyId, $normalizedEmail);
             }
 
-            public function publicLinkRecipient(SurveyId $surveyId, string $reference, string $email): AccessLinkRecipient
+            public function publicLinkRecipient(SurveyId $surveyId, string $reference, string $email): ?AccessLinkRecipient
             {
                 return $this->inner->publicLinkRecipient($surveyId, $reference, $email);
             }

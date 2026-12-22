@@ -28,6 +28,7 @@ Los resultados muestran cuántas personas han respondido y qué ha contestado la
   - Ordenar: puntos o puestos de cada opción, y su posición media.
   - Texto libre: la lista de respuestas.
   - Archivos: la lista con su vista previa y el botón para descargarlos.
+- **Textos o archivos borrados**, en las encuestas con nombre: cuántos se han ido con los datos de quien los envió. Su respuesta sigue contando y su nombre pasa a "Invitado/a" si no tenía cuenta. La guía de anonimato explica cuándo ocurre.
 - **La vieron M de T**, en las preguntas que no vio todo el mundo por los saltos entre secciones.
 - **Notas del cuestionario**, si es un cuestionario.
 
@@ -48,7 +49,7 @@ La guía de anonimato explica por qué.
 
 ## Exportar
 
-Pulsa **Exportar CSV** o **Exportar Excel**: una fila por respuesta y una columna por pregunta. La celda de quien no llegó a una pregunta por los saltos dice **No llegó**. La exportación de una encuesta anónima no lleva ni la persona ni la fecha, y mientras sus resultados no se pueden ver, tampoco se puede exportar.
+Pulsa **Exportar CSV** o **Exportar Excel**: una fila por respuesta y una columna por pregunta. La celda de quien no llegó a una pregunta por los saltos dice **No llegó**, y la de un texto que ya no está, **Texto borrado**. La exportación de una encuesta anónima no lleva ni la persona ni la fecha, y mientras sus resultados no se pueden ver, tampoco se puede exportar.
 
 > [!IMPORTANT]
 > Los archivos que se envían como respuesta solo los ve quien gestiona la encuesta. Sus enlaces caducan a los 30 minutos: recarga la página para renovarlos.

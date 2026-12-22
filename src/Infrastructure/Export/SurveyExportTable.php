@@ -245,7 +245,8 @@ final readonly class SurveyExportTable
 
             foreach ($answers as $answer) {
                 if (($answer->option_id ?? null) === null) {
-                    $other = __('surveys::messages.export.other', ['text' => self::string($answer->text_value ?? null)]);
+                    $text = self::string($answer->text_value ?? null);
+                    $other = __('surveys::messages.export.other', ['text' => $text === '' ? __('surveys::messages.export.removed_other') : $text]);
                     $labels[] = is_string($other) ? $other : '';
                 }
             }
@@ -255,7 +256,8 @@ final readonly class SurveyExportTable
 
         $text = $answers[0]->text_value ?? null;
 
-        return is_string($text) ? $text : null;
+        // Gone with the data of whoever wrote it, unlike a question left unanswered
+        return $text === '' ? self::string(__('surveys::messages.export.removed_text')) : (is_string($text) ? $text : null);
     }
 
     /**
@@ -288,7 +290,11 @@ final readonly class SurveyExportTable
     {
         $file = $files[self::string($answers[0]->text_value ?? null)] ?? null;
 
-        return $file instanceof StoredAnswerFile ? AnswerFileLinks::forExport($file) : null;
+        return match (true) {
+            $file instanceof StoredAnswerFile => AnswerFileLinks::forExport($file),
+            $answers !== [] => self::string(__('surveys::messages.export.removed_file')),
+            default => null,
+        };
     }
 
     /**

@@ -26,7 +26,7 @@ La audiencia se fija al abrir: quien entre después en un rol no la recibe. Si n
 
 ## Plazo
 
-- **Cierre**: cuándo deja de admitir respuestas. Por defecto, los días que marquen los ajustes.
+- **Cierre**: cuándo deja de admitir respuestas. Por defecto, los días que marquen los ajustes. Conviene ponerlo siempre: los datos de quien responde sin cuenta se borran al pasar un plazo desde el cierre (mira la guía de anonimato).
 - **Recordatorio**: cuántas horas antes del cierre se recuerda a quien aún no ha respondido. Vacío, no hay recordatorio.
 
 ## Resultados

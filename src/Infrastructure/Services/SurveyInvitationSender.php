@@ -72,6 +72,12 @@ final readonly class SurveyInvitationSender implements SurveyNotifierInterface
             UserModel::query()->whereKey($recipient->userId)->whereNull('anonymized_at')->first()
                 ?->notify($mail(route('surveys.respond', $surveyId->value)));
         } elseif ($recipient->email !== null && $recipient->token !== null) {
+            // The last time they were written to: a survey that never closes counts from it
+            SurveyRecipientModel::query()
+                ->where('survey_id', $surveyId->value)
+                ->where('token_hash', hash('sha256', $recipient->token))
+                ->whereNotNull('notified_at')
+                ->update(['notified_at' => now()]);
             Notification::route('mail', $recipient->email)->notify($mail(route('surveys.guest', [$surveyId->value, $recipient->token])));
         }
     }

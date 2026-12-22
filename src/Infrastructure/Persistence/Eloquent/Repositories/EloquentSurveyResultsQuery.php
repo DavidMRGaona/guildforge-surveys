@@ -240,6 +240,23 @@ final class EloquentSurveyResultsQuery implements SurveyResultsQueryInterface
         return $files;
     }
 
+    public function removedCounts(SurveyId $surveyId, array $questionIds): array
+    {
+        $rows = $this->answers($surveyId, $questionIds)
+            ->where('r.person_removed', true)
+            ->where('a.text_value', '')
+            ->selectRaw('a.question_id, count(*) as total')
+            ->groupBy('a.question_id')
+            ->get();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[$this->string($row->question_id)] = $this->int($row->total);
+        }
+
+        return $counts;
+    }
+
     public function answerFile(string $fileId): ?StoredAnswerFile
     {
         $row = SurveyAnswerFileModel::query()->find($fileId);

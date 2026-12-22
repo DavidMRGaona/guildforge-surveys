@@ -18,10 +18,17 @@ const { t, locale } = useI18n();
         <p v-if="props.question.belowMinimum" class="text-sm text-base-secondary">
             {{ t('surveys.results.below_minimum') }}
         </p>
-        <p v-else-if="props.question.files.length === 0" class="text-sm text-base-secondary">
+        <p
+            v-else-if="props.question.files.length === 0 && props.question.removed === 0"
+            class="text-sm text-base-secondary"
+        >
             {{ t('surveys.results.files.none') }}
         </p>
-        <ul v-else class="grid gap-3 sm:grid-cols-2" data-testid="answer-files">
+        <ul
+            v-else-if="props.question.files.length > 0"
+            class="grid gap-3 sm:grid-cols-2"
+            data-testid="answer-files"
+        >
             <li
                 v-for="file in props.question.files"
                 :key="file.id"
@@ -68,5 +75,18 @@ const { t, locale } = useI18n();
                 </a>
             </li>
         </ul>
+        <p
+            v-if="props.question.removed > 0 && !props.question.belowMinimum"
+            class="text-sm text-base-secondary"
+            data-testid="removed-files"
+        >
+            {{
+                t(
+                    'surveys.results.files.removed',
+                    { count: props.question.removed },
+                    props.question.removed
+                )
+            }}
+        </p>
     </div>
 </template>

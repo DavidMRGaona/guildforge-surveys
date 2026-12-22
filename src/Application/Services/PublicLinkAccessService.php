@@ -7,6 +7,7 @@ namespace Modules\Surveys\Application\Services;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Surveys\Application\Contracts\SurveyNotifierInterface;
 use Modules\Surveys\Application\Contracts\SurveyRecipientStoreInterface;
+use Modules\Surveys\Application\DTOs\AccessLinkRecipient;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Enums\PublicLinkMode;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
@@ -45,7 +46,7 @@ final readonly class PublicLinkAccessService
         }
 
         $normalized = EmailNormalizer::normalize($email);
-        $reference = $this->reference($id, $normalized);
+        $reference = AddressMarks::reference($id, $email);
 
         $limit = 'surveys-access-link:'.$reference;
         if (RateLimiter::tooManyAttempts($limit, self::LINKS_PER_DAY)) {
@@ -56,15 +57,9 @@ final readonly class PublicLinkAccessService
         $recipient = $this->recipients->audienceMemberWith($id, $normalized)
             ?? $this->recipients->publicLinkRecipient($id, $reference, trim($email));
 
-        $this->notifier->sendAccessLink($id, $recipient);
-    }
-
-    /**
-     * A keyed hash of the address, per survey: a plain hash could be reversed by guessing
-     * addresses, and the same address leaves nothing to match across surveys.
-     */
-    private function reference(SurveyId $id, string $normalizedEmail): string
-    {
-        return 'email:'.hash_hmac('sha256', $id->value.'|'.$normalizedEmail, (string) config('app.key'));
+        // An address that answered and whose data was erased since gets no second link
+        if ($recipient instanceof AccessLinkRecipient) {
+            $this->notifier->sendAccessLink($id, $recipient);
+        }
     }
 }

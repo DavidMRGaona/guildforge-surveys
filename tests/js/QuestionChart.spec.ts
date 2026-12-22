@@ -61,6 +61,7 @@ function question(overrides: Partial<OrganizerQuestionResult> = {}): OrganizerQu
         chartType: 'bar',
         chartTypes: ['bar', 'pie'],
         texts: ['Depende del día'],
+        removed: 0,
         quiz: null,
         files: [],
         ...overrides,
@@ -264,6 +265,28 @@ describe('QuestionChart', () => {
 
         expect(charts.created).toHaveLength(0);
         expect(wrapper.findAll('[data-testid="texts"] li')).toHaveLength(2);
+    });
+
+    it.each([
+        [1, 'Se ha borrado 1 texto junto con los datos de quien lo escribió.'],
+        [3, 'Se han borrado 3 textos junto con los datos de quienes los escribieron.'],
+    ])('says how many texts were erased with their people (%i)', (removed, message) => {
+        const wrapper = mount(QuestionChart, {
+            props: {
+                question: question({
+                    type: 'paragraph',
+                    chartType: 'list',
+                    chartTypes: ['list'],
+                    buckets: [],
+                    texts: [],
+                    removed,
+                }),
+                chartType: 'list',
+            },
+        });
+
+        expect(wrapper.get('[data-testid="removed-texts"]').text()).toContain(message);
+        expect(wrapper.text()).not.toContain('Nadie ha escrito nada todavía');
     });
 
     it('says when a question has too few answers to show', () => {

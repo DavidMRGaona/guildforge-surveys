@@ -279,6 +279,8 @@ return [
         'mean_median' => 'Media: :mean · Mediana: :median',
         'no_texts' => 'Nadie ha escrito nada todavía.',
         'no_files' => 'Nadie ha enviado archivos todavía.',
+        'removed_texts' => '{1} Se ha borrado :count texto junto con los datos de quien lo escribió. La respuesta sigue contando.|[2,*] Se han borrado :count textos junto con los datos de quienes los escribieron. Las respuestas siguen contando.',
+        'removed_files' => '{1} Se ha borrado :count archivo junto con los datos de quien lo envió. La respuesta sigue contando.|[2,*] Se han borrado :count archivos junto con los datos de quienes los enviaron. Las respuestas siguen contando.',
         'files_private' => 'Los archivos solo los ve quien gestiona la encuesta. Nunca se muestran a quien responde. Los enlaces caducan a los 30 minutos: recarga la página para renovarlos.',
         'file_preview' => 'Vista previa de :name',
         'other' => 'Otra',

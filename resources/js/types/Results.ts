@@ -12,6 +12,8 @@ export interface OrganizerQuestionResult extends QuestionResult {
     chartTypes: ChartType[];
     /** Free text and "Other" answers. */
     texts: string[];
+    /** Texts or files erased with the data of whoever sent them; their answers still count. */
+    removed: number;
     /** A scored question of a quiz. */
     quiz: QuestionQuizResult | null;
     /** Files sent to a file question; empty below the minimum. */

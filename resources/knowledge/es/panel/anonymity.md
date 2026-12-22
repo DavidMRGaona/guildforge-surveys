@@ -5,7 +5,7 @@ summary: Qué garantiza una encuesta anónima, qué la debilita, el mínimo de r
 category: content
 audience: panel
 order: 67
-keywords: [anónima, anonimato, anónimo, privacidad, confidencial, secreto, quién respondió, mínimo de respuestas, resultados en directo, protección de datos, rgpd, datos personales, con nombre, nominal]
+keywords: [anónima, anonimato, anónimo, privacidad, confidencial, secreto, quién respondió, mínimo de respuestas, resultados en directo, protección de datos, rgpd, datos personales, invitados, plazo, borrar datos, anonimizar, texto borrado, con nombre, nominal]
 related: [surveys.panel.open-share-close, surveys.panel.results, surveys.panel.settings]
 conditions:
   permissions:
@@ -42,8 +42,20 @@ Una encuesta anónima nunca puede dejar de serlo, y una con nombre que ya tiene 
 ## Qué se guarda de cada persona
 
 - Con cuenta: que ha respondido (y, si la encuesta es con nombre, sus respuestas).
+- Sin cuenta, si participó en la actividad: su nombre y su dirección. La dirección se guarda cifrada y se borra al cerrar la encuesta.
 - Con el enlace público **Una respuesta por correo**: su dirección, cifrada, solo hasta que la encuesta se cierra. Cada dirección recibe como mucho tres enlaces al día, y la página nunca dice si una dirección ya respondió.
 - Archivos: se guardan en un almacenamiento privado, las fotos sin sus datos ocultos (lugar, cámara), y solo los ve quien gestiona la encuesta.
+
+Al borrar una dirección puede quedar una huella cifrada, que no permite leerla. Solo sirve para encontrar los datos de esa persona si los pide.
+
+## Cuándo se borran los datos
+
+- **Quien tiene cuenta**: sus respuestas se conservan mientras la cuenta exista. Al anonimizarla, siguen contando, pero sin su nombre.
+- **Quien responde sin cuenta**: sus datos se borran solos cuando pasa el plazo para personas invitadas que elige la administración en **Privacidad**. Cuenta desde que la encuesta se cierra. Si no tiene fecha de cierre, cada persona tiene un año desde el último correo que recibió o desde su respuesta, y después el plazo.
+- **Encuestas con nombre**: en los dos casos se borran también los textos, lo escrito en "Otra" y los archivos, porque podrían decir quién es. Las opciones, las escalas, las fechas y los recuentos no cambian, y los resultados dicen cuántos textos se han borrado. Si los necesitas, expórtalos antes.
+- **Encuestas anónimas**: sus respuestas no se tocan nunca, porque no se sabe de quién son. Por lo mismo, no se pueden borrar ni entregar a petición de una persona.
+
+La copia de sus datos que pide una persona lleva sus respuestas a las encuestas con nombre. De las anónimas solo dice que las recibió, nunca si respondió.
 
 > [!IMPORTANT]
 > La garantía es frente a quien usa la aplicación, panel incluido. Quien tenga acceso directo a la base de datos queda fuera de ella.

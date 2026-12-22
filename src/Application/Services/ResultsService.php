@@ -165,6 +165,8 @@ final readonly class ResultsService
         $dates = $this->query->textCounts($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type === QuestionType::Date || $type === QuestionType::Time));
         $files = $forRespondents ? [] : $this->query->answerFiles($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type === QuestionType::File));
         $texts = $forRespondents ? [] : $this->query->texts($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type->isFreeText() || $type->allowsOther()));
+        // Only a named survey knows whose a text or a file was
+        $removed = $forRespondents || $survey->isAnonymous() ? [] : $this->query->removedCounts($id, $ids);
         $voters = ! $survey->isAnonymous() && $survey->kind() === SurveyKind::Poll ? $this->query->voters($id, $optionIds) : [];
         // Who can make each slot is the point of a named availability survey
         $cellVoters = $survey->isAnonymous() ? [] : $this->query->cellVoters($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type === QuestionType::Availability));
@@ -219,6 +221,7 @@ final readonly class ResultsService
                     ? $this->scoredQuestion($question, $correct[$question->id] ?? 0, $answered[$question->id] ?? 0)
                     : null,
                 $files[$question->id] ?? [],
+                $removed[$question->id] ?? 0,
             );
         }
 
@@ -236,7 +239,7 @@ final readonly class ResultsService
      * @param  array<string, array<string, list<string>>>  $cellVoters  row id => column id => names
      * @param  list<StoredAnswerFile>  $files
      */
-    private function question(Survey $survey, Question $question, int $answered, array $options, array $cells, array $places, array $numbers, array $dates, array $texts, array $voters, array $cellVoters, ?int $reached, ?QuizQuestionResultDTO $quiz, array $files): QuestionResultDTO
+    private function question(Survey $survey, Question $question, int $answered, array $options, array $cells, array $places, array $numbers, array $dates, array $texts, array $voters, array $cellVoters, ?int $reached, ?QuizQuestionResultDTO $quiz, array $files, int $removed): QuestionResultDTO
     {
         $buckets = [];
         $grid = null;
@@ -299,6 +302,7 @@ final readonly class ResultsService
             availability: $availability,
             quiz: $quiz,
             files: $files,
+            removed: $removed,
         );
     }
 
