@@ -105,16 +105,7 @@ final readonly class ParticipationPersonalDataSource implements PersonalDataSour
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
-        $userId = $subject->userId();
-        $email = $subject->email();
-
-        if ($email !== null) {
-            $this->eraser->address($email);
-        }
-
-        if ($userId !== null) {
-            $this->eraser->account($userId);
-        }
+        $this->eraser->person($subject->userId(), $subject->email());
 
         return PersonalDataErasureDTO::anonymized();
     }
@@ -147,11 +138,18 @@ final readonly class ParticipationPersonalDataSource implements PersonalDataSour
         } else {
             $answers = $response instanceof SurveyResponseModel ? $this->answers->data(SurveyDefinition::fromArray($survey->definition), $response) : [];
             $data['reminded_at'] = $this->timezone->iso($recipient?->reminded_at);
-            $data['answered'] = $response instanceof SurveyResponseModel;
+            // Answered before a response pointed at its guest, and nothing tells which one is theirs
+            $untold = ! $response instanceof SurveyResponseModel && $recipient instanceof SurveyRecipientModel && $this->guests->answered($recipient)
+                ? $field($recipient->guest_name === null ? 'answered_without_name' : 'answered_same_name')
+                : null;
+            $data['answered'] = $response instanceof SurveyResponseModel || $untold !== null;
             $data['answered_on'] = $response?->submitted_on->format('Y-m-d');
             $data['answers'] = $answers;
+            if ($untold !== null) {
+                $data['note'] = $untold;
+            }
             $fields[$field('reminded_at')] = $this->when($recipient?->reminded_at);
-            $fields[$field('answered')] = $response instanceof SurveyResponseModel ? $response->submitted_on->format('d/m/Y') : $field('not_answered');
+            $fields[$field('answered')] = $response instanceof SurveyResponseModel ? $response->submitted_on->format('d/m/Y') : $untold ?? $field('not_answered');
             $fields = $this->answers->fields($answers, $fields);
         }
 

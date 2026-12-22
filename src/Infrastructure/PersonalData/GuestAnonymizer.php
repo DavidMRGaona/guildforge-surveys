@@ -9,6 +9,7 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Privacy\Enums\RetentionUnit;
 use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Domain\Privacy\ValueObjects\RetentionPeriod;
+use Closure;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +25,9 @@ use Throwable;
 
 /**
  * Guests lose their data once the site's period has passed since their survey ended. The period is
- * read on every run: switched off or unreadable, nothing is touched. Each survey goes in its own
- * transaction, looked at again under its lock, and one that fails is logged by its id without
- * stopping the rest.
+ * read on every run: switched off, no guest is touched; unreadable, nothing is. Each survey goes in
+ * its own transaction, looked at again under its lock, and one that fails is logged by its id
+ * without stopping the rest.
  *
  * A survey ends when it closes, or on its closing date when nothing closed it (one left waiting for
  * review, or rejected after it opened). One without a closing date never ends, so each of its guests
@@ -36,13 +37,12 @@ final readonly class GuestAnonymizer
 {
     public const int YEARS_WITHOUT_NEWS_UNTIL_OVER = 1;
 
-    private const int BATCH = 100;
-
     public function __construct(
         private RetentionPolicyInterface $retention,
         private TimezoneServiceInterface $timezone,
         private GuestRecords $guests,
         private ParticipationEraser $eraser,
+        private AddressNames $names,
     ) {}
 
     /**
@@ -57,15 +57,30 @@ final readonly class GuestAnonymizer
             return 0;
         }
 
-        if (! $period instanceof RetentionPeriod) {
-            return 0;
-        }
+        // Neither is the guests' data the period speaks of: an address was never meant to be kept as a
+        // name, and a mark is what is left of somebody already erased
+        $this->eachSurvey($this->names->surveyIds(), function (SurveyModel $survey): void {
+            $this->names->forget($survey->id);
+        });
 
         // Days are the ones people see
-        $cutoff = $period->before($this->timezone->toDisplay(now()));
+        $today = $this->timezone->toDisplay(now());
+        $anonymized = $period instanceof RetentionPeriod ? $this->anonymizeAll($period->before($today)) : 0;
+
+        // Kept for ever, guests give no period to wait for
+        $cutoff = $period instanceof RetentionPeriod ? $period->before($today) : now()->toDateTimeImmutable();
+        $this->eachSurvey(array_values($this->marks()->distinct()->pluck('survey_id')->all()), function (SurveyModel $survey) use ($cutoff): void {
+            $this->forgetMarks($survey, $cutoff);
+        });
+
+        return $anonymized;
+    }
+
+    private function anonymizeAll(DateTimeImmutable $cutoff): int
+    {
         $anonymized = 0;
 
-        SurveyModel::query()
+        $ids = SurveyModel::query()
             ->where(fn (Builder $query): Builder => $query
                 ->whereIn('id', $this->pendingRecipients()->select('survey_id'))
                 ->orWhere(fn (Builder $named): Builder => $named
@@ -73,17 +88,11 @@ final readonly class GuestAnonymizer
                     ->where(fn (Builder $either): Builder => $either
                         ->whereIn('id', $this->pendingResponses()->select('survey_id'))
                         ->orWhereIn('id', $this->unfinishedResponses()->select('survey_id')))))
-            ->select('id')
-            ->chunkById(self::BATCH, function ($surveys) use ($cutoff, &$anonymized): void {
-                foreach ($surveys as $survey) {
-                    /** @var SurveyModel $survey */
-                    try {
-                        $anonymized += DB::transaction(fn (): int => $this->anonymize($survey->id, $cutoff));
-                    } catch (Throwable $exception) {
-                        Log::warning('surveys: guests could not be anonymized', ['survey_id' => $survey->id, 'exception' => $exception::class]);
-                    }
-                }
-            });
+            ->pluck('id')->all();
+
+        $this->eachSurvey(array_values($ids), function (SurveyModel $survey) use ($cutoff, &$anonymized): void {
+            $anonymized += $this->anonymize($survey, $cutoff);
+        });
 
         if ($anonymized > 0) {
             Log::info('surveys: guests anonymized', ['anonymized' => $anonymized]);
@@ -92,14 +101,31 @@ final readonly class GuestAnonymizer
         return $anonymized;
     }
 
-    private function anonymize(string $surveyId, DateTimeImmutable $cutoff): int
+    /**
+     * Each survey in its own transaction, read once its row is held.
+     *
+     * @param  list<string>  $ids
+     * @param  Closure(SurveyModel): void  $change
+     */
+    private function eachSurvey(array $ids, Closure $change): void
     {
-        $survey = SurveyModel::query()->whereKey($surveyId)->lockForUpdate()->first();
+        foreach ($ids as $id) {
+            try {
+                DB::transaction(static function () use ($id, $change): void {
+                    $survey = SurveyModel::query()->whereKey($id)->lockForUpdate()->first();
 
-        if (! $survey instanceof SurveyModel) {
-            return 0;
+                    if ($survey instanceof SurveyModel) {
+                        $change($survey);
+                    }
+                });
+            } catch (Throwable $exception) {
+                Log::warning('surveys: guests could not be anonymized', ['survey_id' => $id, 'exception' => $exception::class]);
+            }
         }
+    }
 
+    private function anonymize(SurveyModel $survey, DateTimeImmutable $cutoff): int
+    {
         $this->finish($survey);
         $endedAt = $this->endedAt($survey);
 
@@ -107,16 +133,16 @@ final readonly class GuestAnonymizer
             return 0;
         }
 
-        $recipients = array_values($this->pendingRecipients()->where('survey_id', $surveyId)->get()->all());
+        $recipients = array_values($this->pendingRecipients()->where('survey_id', $survey->id)->get()->all());
         $responses = $this->guests->responsesOf($recipients);
         // The ones none of those recipients leads to: sent before they pointed at one
         $loose = $survey->anonymous ? [] : array_values($this->pendingResponses()
-            ->where('survey_id', $surveyId)
+            ->where('survey_id', $survey->id)
             ->whereKeyNot(array_map(static fn (SurveyResponseModel $response): string => $response->id, array_values($responses)))
             ->get()->all());
 
         if (! $endedAt instanceof DateTimeImmutable) {
-            $since = new RetentionPeriod(self::YEARS_WITHOUT_NEWS_UNTIL_OVER, RetentionUnit::Years)->before($cutoff);
+            $since = $this->aYearBefore($cutoff);
             $recipients = array_values(array_filter(
                 $recipients,
                 fn (SurveyRecipientModel $recipient): bool => $this->lastNewsOf($survey, $recipient, $responses[$recipient->id] ?? null) <= $since,
@@ -131,6 +157,32 @@ final readonly class GuestAnonymizer
         $this->eraser->guests($this->idsOf($recipients), $this->idsOf($loose));
 
         return max(count($recipients), count($loose));
+    }
+
+    /**
+     * The marks that keep erased addresses to one answer go with a survey that ended and nobody
+     * closed. Without a closing date they stay while it is open, and in one waiting for review or
+     * rejected for as long as its guests would.
+     */
+    private function forgetMarks(SurveyModel $survey, DateTimeImmutable $cutoff): void
+    {
+        $endedAt = $this->endedAt($survey);
+
+        if ($endedAt instanceof DateTimeImmutable ? $endedAt > $cutoff : $survey->status === SurveyStatus::Open->value) {
+            return;
+        }
+
+        $since = $this->aYearBefore($cutoff);
+        foreach ($this->marks()->where('survey_id', $survey->id)->get() as $recipient) {
+            if ($endedAt instanceof DateTimeImmutable || $this->lastNewsOf($survey, $recipient, null) <= $since) {
+                SurveyRecipientModel::query()->whereKey($recipient->id)->update(['guest_reference' => null]);
+            }
+        }
+    }
+
+    private function aYearBefore(DateTimeImmutable $moment): DateTimeImmutable
+    {
+        return new RetentionPeriod(self::YEARS_WITHOUT_NEWS_UNTIL_OVER, RetentionUnit::Years)->before($moment);
     }
 
     /**
@@ -193,7 +245,22 @@ final readonly class GuestAnonymizer
     }
 
     /**
-     * The mark that keeps an erased address to one answer stays while the survey is open.
+     * References that are all that is left of a guest or that an erased account left. The same kind
+     * of reference with an address beside it is a guest of the public link.
+     *
+     * @return Builder<SurveyRecipientModel>
+     */
+    private function marks(): Builder
+    {
+        return SurveyRecipientModel::query()
+            ->whereLike('guest_reference', AddressMarks::REFERENCE_PREFIX.'%')
+            ->whereNull('guest_name')
+            ->whereNull('guest_email')
+            ->whereNull('token_hash');
+    }
+
+    /**
+     * A mark alone is not one: it has an end of its own (forgetMarks()).
      *
      * @return Builder<SurveyRecipientModel>
      */

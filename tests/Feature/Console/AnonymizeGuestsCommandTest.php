@@ -7,6 +7,7 @@ namespace Modules\Surveys\Tests\Feature\Console;
 use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Console\Scheduling\Event;
@@ -24,6 +25,7 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyAnswerModel
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyRecipientModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
+use Modules\Surveys\Infrastructure\PersonalData\ParticipationPersonalDataSource;
 use Modules\Surveys\Tests\Support\BuildsPersonalData;
 use Modules\Surveys\Tests\Support\ExampleFiles;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
@@ -237,6 +239,115 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->assertSame('', SurveyAnswerModel::query()->where('question_id', 'q-text')->sole()->text_value);
     }
 
+    public function test_the_mark_of_an_erased_address_never_outlives_a_survey_nobody_closes(): void
+    {
+        // Rejected after it opened, or left waiting for review: neither will ever close
+        foreach (['draft', 'pending_review'] as $status) {
+            [$id, $account] = $this->markedSurvey();
+            SurveyModel::query()->findOrFail($id->value)->update(['status' => $status]);
+
+            $this->travel(96)->days();
+            $this->runCommand();
+            $this->assertSame(2, $this->marks($id), "{$status}: it could still be sent back and opened again.");
+
+            $this->travel(2)->days();
+            $this->runCommand();
+            $this->assertSame(0, $this->marks($id), $status);
+            $this->assertSame($account->id, SurveyRecipientModel::query()->where('survey_id', $id->value)->whereNotNull('user_id')->sole()->user_id);
+        }
+    }
+
+    public function test_without_a_closing_date_the_mark_stays_only_while_the_survey_is_open(): void
+    {
+        [$open] = $this->markedSurvey(neverCloses: true);
+        [$rejected] = $this->markedSurvey(neverCloses: true);
+        SurveyModel::query()->findOrFail($rejected->value)->update(['status' => 'draft']);
+
+        $this->travel(454)->days();
+        $this->runCommand();
+        $this->assertSame(2, $this->marks($rejected));
+
+        $this->travel(3)->days();
+        $this->runCommand();
+        $this->assertSame(0, $this->marks($rejected));
+        $this->assertSame(2, $this->marks($open));
+    }
+
+    public function test_marks_go_when_the_survey_ends_if_guests_are_kept_for_ever_and_never_while_the_period_cannot_be_read(): void
+    {
+        [$id] = $this->markedSurvey();
+        SurveyModel::query()->findOrFail($id->value)->update(['status' => 'pending_review']);
+
+        $this->travel(8)->days();
+        $this->retention(FakeRetentionPolicy::failing());
+        $this->runCommand();
+        $this->assertSame(2, $this->marks($id));
+
+        $this->retention(FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::GuestAnonymization));
+        $this->runCommand();
+        $this->assertSame(0, $this->marks($id));
+    }
+
+    public function test_an_address_that_cannot_be_read_keeps_no_guest_of_its_survey(): void
+    {
+        foreach ([false, true] as $neverCloses) {
+            [$id, $opened] = $this->openTo([], [$this->ana(), new SurveyGuestDTO('guest-2', 'Luis', 'luis@example.test')], verifiedLink: true, neverCloses: $neverCloses);
+            foreach ($opened->guestTokens as $token) {
+                $this->respond($id, Respondent::guest($token), ['q-text' => 'Con nombre']);
+            }
+            SurveyRecipientModel::query()->where('survey_id', $id->value)->where('guest_name', 'Ana García')->toBase()->update(['guest_email' => 'encrypted with another key']);
+            SurveyModel::query()->findOrFail($id->value)->update($neverCloses ? [] : ['status' => 'pending_review']);
+
+            $this->travel(460)->days();
+            $this->runCommand();
+
+            $recipients = SurveyRecipientModel::query()->where('survey_id', $id->value);
+            $this->assertSame(0, $recipients->clone()->where(static fn ($query) => $query->whereNotNull('guest_name')->orWhereNotNull('guest_email'))->count());
+            // Only of the address that could be read, and only where answers are still taken
+            $this->assertSame($neverCloses ? 1 : 0, $recipients->clone()->whereNotNull('guest_reference')->count());
+            $this->assertSame(['Invitado/a', 'Invitado/a'], SurveyResponseModel::query()->where('survey_id', $id->value)->pluck('guest_name')->all());
+        }
+    }
+
+    public function test_a_guest_whose_name_was_their_address_loses_it_whatever_the_period(): void
+    {
+        $this->retention(FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::GuestAnonymization));
+        $id = $this->answeredByAna();
+        $this->closeSurvey($id);
+        $open = $this->answeredByAna();
+        // As they were before the module looked at names
+        SurveyRecipientModel::query()->update(['guest_name' => 'ana@example.test']);
+        SurveyResponseModel::query()->update(['guest_name' => 'ana@example.test', 'recipient_id' => null]);
+
+        $this->runCommand();
+
+        foreach ([$id, $open] as $survey) {
+            $recipient = SurveyRecipientModel::query()->where('survey_id', $survey->value)->sole();
+            $response = SurveyResponseModel::query()->where('survey_id', $survey->value)->sole();
+            $this->assertNull($recipient->guest_name);
+            $this->assertNull($response->guest_name);
+            $this->assertSame($recipient->id, $response->recipient_id, 'Still found when they ask for it.');
+            $this->assertFalse($response->person_removed);
+        }
+    }
+
+    public function test_a_second_run_changes_no_row(): void
+    {
+        $this->closeSurvey($this->answeredByAna());
+        [$rejected] = $this->markedSurvey();
+        SurveyModel::query()->findOrFail($rejected->value)->update(['status' => 'draft']);
+        [$undated] = $this->markedSurvey(neverCloses: true);
+        $this->travel(500)->days();
+        $this->runCommand();
+        $before = $this->everyRow();
+
+        $this->travel(1)->day();
+        $this->runCommand();
+
+        $this->assertSame($before, $this->everyRow());
+        $this->assertSame(2, $this->marks($undated));
+    }
+
     public function test_the_command_is_scheduled_once_a_day(): void
     {
         $events = array_filter(
@@ -259,6 +370,31 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->respond($id, Respondent::guest($opened->guestTokens['guest-1']), ['q-text' => 'Lo de Ana'], ExampleFiles::incoming('q-file', ExampleFiles::photo()));
 
         return $id;
+    }
+
+    /**
+     * Somebody without an account and somebody with one answered, and were erased while anybody
+     * could still ask for a link.
+     *
+     * @return array{SurveyId, UserModel}
+     */
+    private function markedSurvey(bool $neverCloses = false): array
+    {
+        $account = UserModel::factory()->create(['email_verified_at' => now()]);
+        [$id, $opened] = $this->openTo([$account], [$this->ana()], verifiedLink: true, neverCloses: $neverCloses);
+        $this->respond($id, Respondent::guest($opened->guestTokens['guest-1']), ['q-text' => 'Lo de Ana']);
+        $this->respond($id, Respondent::account($account->id), ['q-text' => 'Lo de la cuenta']);
+        $source = $this->app->make(ParticipationPersonalDataSource::class);
+        $source->eraseFor(PersonalDataSubject::forEmail('ana@example.test'));
+        $source->eraseFor(PersonalDataSubject::forAccount($account->id));
+        $this->assertSame(2, $this->marks($id));
+
+        return [$id, $account];
+    }
+
+    private function marks(SurveyId $id): int
+    {
+        return SurveyRecipientModel::query()->where('survey_id', $id->value)->whereNotNull('guest_reference')->count();
     }
 
     private function byAddress(SurveyId $id, string $email): SurveyRecipientModel

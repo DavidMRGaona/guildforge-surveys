@@ -28,7 +28,7 @@ Los resultados muestran cuántas personas han respondido y qué ha contestado la
   - Ordenar: puntos o puestos de cada opción, y su posición media.
   - Texto libre: la lista de respuestas.
   - Archivos: la lista con su vista previa y el botón para descargarlos.
-- **Textos o archivos borrados**, en las encuestas con nombre: cuántos se han ido con los datos de quien los envió. Su respuesta sigue contando y su nombre pasa a "Invitado/a" si no tenía cuenta. La guía de anonimato explica cuándo ocurre.
+- **Textos o archivos borrados**, en las encuestas con nombre: cuántos se han ido con los datos de quien los envió. Su respuesta sigue contando y su nombre, si lo había dado, pasa a "Invitado/a" cuando no tenía cuenta. La guía de anonimato explica cuándo ocurre.
 - **La vieron M de T**, en las preguntas que no vio todo el mundo por los saltos entre secciones.
 - **Notas del cuestionario**, si es un cuestionario.
 

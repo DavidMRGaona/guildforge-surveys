@@ -11,14 +11,16 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EscapesMarkdown;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Tells the organizer who sent a survey to review that it was rejected, and why, so they can fix it.
+ * Encrypted in the queue: the reason is written by hand and may be about somebody.
  */
-final class SurveyReviewRejected extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class SurveyReviewRejected extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

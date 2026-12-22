@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Log;
 use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\DTOs\StoredAnswerFile;
 use Modules\Surveys\Application\Services\AddressMarks;
-use Modules\Surveys\Domain\Enums\AudienceType;
 use Modules\Surveys\Domain\Enums\PublicLinkMode;
 use Modules\Surveys\Domain\Enums\QuestionType;
 use Modules\Surveys\Domain\Enums\SurveyStatus;
@@ -31,8 +30,8 @@ use Throwable;
  * anonymous survey's responses are never read nor touched: nothing says whose they are.
  *
  * Database only and without model events, so a preview that is rolled back leaves no trace; files
- * go once the change commits. The surveys are locked first, always in the same order: a response on
- * its way holds the same lock, so it is seen here or refused there.
+ * go once the change commits. The surveys are locked first (SurveyLocks): a response on its way
+ * holds the same lock, so it is seen here or refused there.
  */
 final readonly class ParticipationEraser
 {
@@ -40,23 +39,26 @@ final readonly class ParticipationEraser
 
     public function __construct(
         private GuestRecords $guests,
+        private SurveyLocks $locks,
         private AnswerFileStoreInterface $files,
     ) {}
 
     /**
-     * Whoever has this address and no account. The surveys about to open are held too: one may be
-     * taking its guests from its activity right now, and nobody could see them here yet. The address
-     * is looked for once everything is held.
+     * A person in every way the module knows them: as the guest of an address, as an account, or both.
+     * Whoever has the address is looked for again once everything is held.
      */
-    public function address(#[\SensitiveParameter] string $email): void
+    public function person(?string $userId, #[\SensitiveParameter] ?string $email): void
     {
-        DB::transaction(function () use ($email): void {
-            $this->lock([
-                ...array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->survey_id, $this->guests->recipientsWith($email)),
-                ...SurveyModel::query()->where('audience_type', AudienceType::Subject->value)->whereNull('opens_at')->pluck('id')->all(),
-            ]);
+        DB::transaction(function () use ($userId, $email): void {
+            $surveys = $this->locks->person($userId, $email);
 
-            $this->guests(array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->id, $this->guests->recipientsWith($email)));
+            if ($email !== null) {
+                $this->eraseGuests($surveys, array_map(static fn (SurveyRecipientModel $recipient): string => $recipient->id, $this->guests->recipientsWith($email)), []);
+            }
+
+            if ($userId !== null) {
+                $this->eraseAccount($surveys, $userId);
+            }
         });
     }
 
@@ -68,69 +70,82 @@ final readonly class ParticipationEraser
      */
     public function guests(array $recipientIds, array $responseIds = []): void
     {
-        DB::transaction(function () use ($recipientIds, $responseIds): void {
-            $surveys = $this->lock([
-                ...$this->surveyIdsOf(SurveyRecipientModel::query(), $recipientIds),
-                ...$this->surveyIdsOf(SurveyResponseModel::query(), $responseIds),
-            ]);
+        DB::transaction(fn () => $this->eraseGuests([], $recipientIds, $responseIds));
+    }
 
-            // Read again under the locks: the survey may have closed meanwhile
-            $recipients = [];
-            foreach (array_chunk($recipientIds, self::CHUNK) as $chunk) {
-                array_push($recipients, ...SurveyRecipientModel::query()->whereNull('user_id')->whereKey($chunk)->get()->all());
+    /**
+     * @param  array<string, SurveyModel>  $surveys  the ones held already
+     * @param  list<string>  $recipientIds
+     * @param  list<string>  $responseIds
+     */
+    private function eraseGuests(array $surveys, array $recipientIds, array $responseIds): void
+    {
+        $surveys = $this->withTheRest($surveys, [
+            ...$this->surveyIdsOf(SurveyRecipientModel::query(), $recipientIds),
+            ...$this->surveyIdsOf(SurveyResponseModel::query(), $responseIds),
+        ]);
+
+        // Read again under the locks: the survey may have closed meanwhile
+        $recipients = [];
+        foreach (array_chunk($recipientIds, self::CHUNK) as $chunk) {
+            array_push($recipients, ...SurveyRecipientModel::query()->whereNull('user_id')->whereKey($chunk)->get()->all());
+        }
+
+        $own = array_map(static fn (SurveyResponseModel $response): string => $response->id, array_values($this->guests->responsesOf($recipients)));
+        $this->strip($surveys, array_values(array_unique([...$own, ...$responseIds])), __('surveys::personal_data.anonymous_guest'));
+
+        foreach ($recipients as $recipient) {
+            $mark = $this->markFor($surveys[$recipient->survey_id], $recipient);
+
+            if ($recipient->token_hash !== null) {
+                SurveyParticipationModel::query()->where('survey_id', $recipient->survey_id)->where('token_hash', $recipient->token_hash)->update(['token_hash' => null]);
             }
 
-            $own = array_map(static fn (SurveyResponseModel $response): string => $response->id, array_values($this->guests->responsesOf($recipients)));
-            $this->strip($surveys, array_values(array_unique([...$own, ...$responseIds])), [
-                'guest_name' => __('surveys::personal_data.anonymous_guest'),
-                'recipient_id' => null,
+            SurveyRecipientModel::query()->whereKey($recipient->id)->update([
+                'guest_reference' => $mark,
+                'guest_name' => null,
+                'guest_email' => null,
+                'token' => null,
+                'token_hash' => null,
+                'email_fingerprint' => null,
             ]);
-
-            foreach ($recipients as $recipient) {
-                $mark = $this->markFor($surveys[$recipient->survey_id], $recipient);
-
-                if ($recipient->token_hash !== null) {
-                    SurveyParticipationModel::query()->where('survey_id', $recipient->survey_id)->where('token_hash', $recipient->token_hash)->update(['token_hash' => null]);
-                }
-
-                SurveyRecipientModel::query()->whereKey($recipient->id)->update([
-                    'guest_reference' => $mark,
-                    'guest_name' => null,
-                    'guest_email' => null,
-                    'token' => null,
-                    'token_hash' => null,
-                    'email_fingerprint' => null,
-                ]);
-            }
-        });
+        }
     }
 
     /**
      * An account keeps its id on what it got and answered: it names nobody once the core has
      * anonymized the account.
+     *
+     * @param  array<string, SurveyModel>  $surveys  the ones held already
      */
-    public function account(string $userId): void
+    private function eraseAccount(array $surveys, string $userId): void
     {
-        DB::transaction(function () use ($userId): void {
-            $surveys = $this->lock([
-                ...SurveyResponseModel::query()->where('user_id', $userId)->pluck('survey_id')->all(),
-                ...SurveyRecipientModel::query()
-                    ->where('user_id', $userId)
-                    ->whereIn('survey_id', SurveyModel::query()->where('status', '!=', SurveyStatus::Closed->value)->select('id'))
-                    ->pluck('survey_id')->all(),
-            ]);
+        $surveys = $this->withTheRest($surveys, SurveyResponseModel::query()->where('user_id', $userId)->pluck('survey_id')->all());
 
-            $this->strip($surveys, array_values(SurveyResponseModel::query()->where('user_id', $userId)->pluck('id')->all()), ['guest_name' => null]);
-            $this->markAccount($surveys, $userId);
-        });
+        $this->strip($surveys, array_values(SurveyResponseModel::query()->where('user_id', $userId)->pluck('id')->all()), null);
+        $this->markAccount($surveys, $userId);
+    }
+
+    /**
+     * A survey nobody could see before the locks were taken (made and opened that very moment).
+     *
+     * @param  array<string, SurveyModel>  $held
+     * @param  array<mixed>  $ids
+     * @return array<string, SurveyModel>
+     */
+    private function withTheRest(array $held, array $ids): array
+    {
+        $rest = array_diff($ids, array_keys($held));
+
+        return $rest === [] ? $held : $held + $this->locks->hold($rest);
     }
 
     /**
      * @param  array<string, SurveyModel>  $surveys
      * @param  list<string>  $responseIds
-     * @param  array<string, mixed>  $values
+     * @param  string|null  $name  what stands where there was a name. Nobody gets one where there was none
      */
-    private function strip(array $surveys, array $responseIds, array $values): void
+    private function strip(array $surveys, array $responseIds, ?string $name): void
     {
         $files = [];
 
@@ -150,7 +165,8 @@ final readonly class ParticipationEraser
                 }
                 SurveyAnswerFileModel::query()->whereIn('response_id', $ids)->delete();
 
-                SurveyResponseModel::query()->whereKey($ids)->update([...$values, 'person_removed' => true]);
+                SurveyResponseModel::query()->whereKey($ids)->whereNotNull('guest_name')->update(['guest_name' => $name]);
+                SurveyResponseModel::query()->whereKey($ids)->update(['recipient_id' => null, 'person_removed' => true]);
             }
         }
 
@@ -193,13 +209,14 @@ final readonly class ParticipationEraser
 
     /**
      * Whoever answered could ask for another link on the verified public link once nothing is left
-     * of them: a keyed hash of the address keeps them to one answer until the survey closes.
+     * of them: a keyed hash of the address keeps them to one answer while the survey may take
+     * answers. An address that cannot be read leaves none, and never keeps its guest here.
      */
     private function markFor(SurveyModel $survey, SurveyRecipientModel $recipient): ?string
     {
-        return $recipient->guest_email !== null && $this->takesAddresses($survey) && $this->guests->answered($recipient)
-            ? $this->freeReference($recipient, $recipient->guest_email)
-            : null;
+        $email = $this->takesAddresses($survey) && $this->guests->answered($recipient) ? $recipient->readableEmail() : null;
+
+        return $email === null ? null : $this->freeReference($recipient, $email);
     }
 
     /**
@@ -233,30 +250,16 @@ final readonly class ParticipationEraser
             : $reference;
     }
 
+    /**
+     * Not once it closed or its closing date passed. One waiting for review or rejected may open
+     * again, so it leaves marks as well; GuestAnonymizer takes them if it never does.
+     */
     private function takesAddresses(SurveyModel $survey): bool
     {
         return $survey->status !== SurveyStatus::Closed->value
+            && ($survey->closes_at === null || $survey->closes_at->isFuture())
             && $survey->public_link_enabled
             && $survey->public_link_mode === PublicLinkMode::VerifiedEmail->value;
-    }
-
-    /**
-     * @param  array<mixed>  $ids
-     * @return array<string, SurveyModel>
-     */
-    private function lock(array $ids): array
-    {
-        $ids = array_values(array_unique(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', $ids)));
-        sort($ids);
-        $surveys = [];
-
-        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-            foreach (SurveyModel::query()->whereKey($chunk)->orderBy('id')->lockForUpdate()->get() as $survey) {
-                $surveys[$survey->id] = $survey;
-            }
-        }
-
-        return $surveys;
     }
 
     /**

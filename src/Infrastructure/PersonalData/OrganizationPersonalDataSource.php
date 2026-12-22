@@ -15,6 +15,7 @@ use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SubjectEndChoiceModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyOrganizerModel;
@@ -41,6 +42,7 @@ final readonly class OrganizationPersonalDataSource implements PersonalDataSourc
     public function __construct(
         private TimezoneServiceInterface $timezone,
         private SurveySubjectSourceRegistryInterface $subjects,
+        private SurveyLocks $locks,
     ) {}
 
     public function key(): string
@@ -126,12 +128,12 @@ final readonly class OrganizationPersonalDataSource implements PersonalDataSourc
             return PersonalDataErasureDTO::erased();
         }
 
-        // Without model events nor a new date of change: nothing about the survey itself changed
-        SurveyModel::query()
-            ->whereNotNull('rejection_reason')
-            ->where(static fn (Builder $query): Builder => $query->where('submitted_by', $userId)->orWhere('reviewed_by', $userId))
-            ->toBase()
-            ->update(['rejection_reason' => __('surveys::personal_data.removed_reason')]);
+        DB::transaction(function () use ($userId): void {
+            $this->locks->person($userId, null);
+
+            // Without model events nor a new date of change: nothing about the survey itself changed
+            SurveyLocks::rejectedWith($userId)->toBase()->update(['rejection_reason' => __('surveys::personal_data.removed_reason')]);
+        });
 
         return PersonalDataErasureDTO::anonymized();
     }

@@ -30,6 +30,8 @@ return [
             'reminded_at' => 'Recordatorio',
             'answered' => 'Respondida',
             'not_answered' => 'No',
+            'answered_same_name' => 'Sí, pero no se puede distinguir tu respuesta de la de otra persona con el mismo nombre',
+            'answered_without_name' => 'Sí, pero tu respuesta se guardó sin tu nombre y no se puede saber cuál es',
             'answered_anonymous' => 'El sitio apunta si has respondido, para que nadie responda dos veces. Esta copia no dice si lo has hecho, porque la encuesta es anónima',
             'answers' => 'Tus respuestas',
             'answers_anonymous' => 'Se guardan sin nada que las relacione contigo, así que no se pueden incluir en esta copia ni borrar a petición tuya',

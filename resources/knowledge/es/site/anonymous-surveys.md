@@ -40,6 +40,6 @@ Si una encuesta anónima tiene los resultados en directo, se ven mientras está 
 
 Si una encuesta te pide un correo para enviarte tu enlace, la dirección se guarda cifrada y se borra al cerrar la encuesta. Sirve para que cada dirección responda una vez.
 
-En una encuesta con nombre, tu nombre, tus textos y tus archivos se borran cuando pasa el plazo que fija la asociación desde que se cierra. Hasta entonces puede quedar una huella cifrada de tu dirección, que no permite leerla, para encontrar tus datos si los pides.
+En una encuesta con nombre, tu nombre, tus textos y tus archivos se borran cuando pasa el plazo que fija la asociación desde que se cierra. Hasta entonces puede quedar una huella cifrada de tu dirección, que no permite leerla, para encontrar tus datos si los pides. Si se borran antes de que la encuesta se cierre, esa huella evita que se responda otra vez con la misma dirección.
 
 [[action:profile.show?tab=surveys|Ver mis encuestas]]

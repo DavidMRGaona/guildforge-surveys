@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\Contracts\SurveyNotifierInterface;
+use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\DTOs\Respondent;
 use Modules\Surveys\Application\Services\PublicLinkAccessService;
 use Modules\Surveys\Application\Services\ResultsService;
@@ -31,6 +32,7 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyParticipationModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyRecipientModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
+use Modules\Surveys\Infrastructure\PersonalData\OrganizationPersonalDataSource;
 use Modules\Surveys\Infrastructure\PersonalData\ParticipationPersonalDataSource;
 use Modules\Surveys\Tests\Support\BuildsPersonalData;
 use Modules\Surveys\Tests\Support\ExampleFiles;
@@ -378,6 +380,137 @@ final class ParticipationPersonalDataSourceTest extends PersonalDataSourceTestCa
 
         // Which of the two answers is Luis's cannot be told: they wait for the retention period
         $this->assertSame(['Invitado/a', 'Luis', 'Luis'], SurveyResponseModel::query()->orderBy('guest_name')->pluck('guest_name')->all());
+    }
+
+    public function test_no_mark_is_left_where_nobody_will_answer_again(): void
+    {
+        $account = UserModel::factory()->create(['email' => 'eva@example.test', 'email_verified_at' => now()]);
+        [$id, $opened] = $this->openTo([$account], [$this->ana()], verifiedLink: true);
+        $this->respond($id, Respondent::guest($opened->guestTokens['guest-1']), $this->answers());
+        $this->respond($id, Respondent::account($account->id), $this->answers());
+
+        foreach (['pending_review', 'draft', 'open'] as $status) {
+            DB::beginTransaction();
+            SurveyModel::query()->findOrFail($id->value)->update(['status' => $status, 'closes_at' => now()->subMinute()]);
+            $this->erase(PersonalDataSubject::forEmail('ana@example.test'));
+            $this->erase(PersonalDataSubject::forAccount($account->id));
+            $this->assertSame(0, SurveyRecipientModel::query()->whereNotNull('guest_reference')->count(), $status);
+            DB::rollBack();
+        }
+    }
+
+    public function test_erasing_twice_changes_no_row_the_second_time(): void
+    {
+        $account = UserModel::factory()->create(['email' => 'eva@example.test', 'email_verified_at' => now()]);
+        foreach ([[false, true], [false, false], [true, true]] as [$anonymous, $stillOpen]) {
+            [$id, $opened] = $this->openTo([$account], [$this->ana(), new SurveyGuestDTO('guest-2', 'Eva', 'eva@example.test')], anonymous: $anonymous, verifiedLink: true);
+            foreach ([Respondent::account($account->id), ...array_map(Respondent::guest(...), array_values($opened->guestTokens))] as $respondent) {
+                $this->respond($id, $respondent, $this->answers(), ExampleFiles::incoming('q-file', ExampleFiles::photo()));
+            }
+            SurveyModel::query()->findOrFail($id->value)->update(['submitted_by' => $account->id, 'rejection_reason' => 'Eva no puso la fecha']);
+            if (! $stillOpen) {
+                $this->closeSurvey($id);
+            }
+        }
+        $subjects = [PersonalDataSubject::forEmail('ana@example.test'), PersonalDataSubject::forAccount($account->id, 'eva@example.test')];
+        $eraseAll = function () use ($subjects): void {
+            foreach ($subjects as $subject) {
+                $this->erase($subject);
+                DB::transaction(fn () => $this->app->make(OrganizationPersonalDataSource::class)->eraseFor($subject));
+            }
+        };
+        $untouched = $this->everyRow();
+
+        $eraseAll();
+        $before = $this->everyRow();
+        $this->assertNotSame($untouched, $before);
+        $this->travel(1)->day();
+        $eraseAll();
+
+        $this->assertSame($before, $this->everyRow());
+    }
+
+    public function test_the_copy_of_whoever_shares_their_name_says_they_answered_and_that_it_cannot_be_told_which(): void
+    {
+        [$id, $opened] = $this->openTo([], [new SurveyGuestDTO('guest-1', 'Luis', 'luis@example.test'), new SurveyGuestDTO('guest-2', 'Luis', 'otro@example.test'), new SurveyGuestDTO('guest-3', 'Luis', 'nada@example.test')]);
+        $this->respond($id, Respondent::guest($opened->guestTokens['guest-1']), ['q-text' => 'Lo de uno']);
+        $this->respond($id, Respondent::guest($opened->guestTokens['guest-2']), ['q-text' => 'Lo del otro']);
+        // As they were before a response pointed at its recipient
+        SurveyResponseModel::query()->update(['recipient_id' => null]);
+
+        $export = $this->export('luis@example.test');
+
+        $survey = $export->data['surveys'][0];
+        $this->assertTrue($survey['answered']);
+        $this->assertNull($survey['answered_on']);
+        $this->assertSame([], $survey['answers']);
+        $this->assertSame('Sí, pero no se puede distinguir tu respuesta de la de otra persona con el mismo nombre', $survey['note']);
+        $this->assertSame($survey['note'], $export->records[0]->fields['Respondida']);
+        $everything = (string) json_encode([$export->data, $export->records], JSON_UNESCAPED_UNICODE);
+        foreach (['Lo de uno', 'Lo del otro', 'otro@example.test'] as $other) {
+            $this->assertStringNotContainsString($other, $everything);
+        }
+
+        $silent = $this->export('nada@example.test');
+        $this->assertFalse($silent->data['surveys'][0]['answered']);
+        $this->assertSame('No', $silent->records[0]->fields['Respondida']);
+    }
+
+    public function test_an_old_response_without_a_name_is_said_to_be_there(): void
+    {
+        [$id, $opened] = $this->openTo([], [], verifiedLink: true);
+        $this->app->make(PublicLinkAccessService::class)->requestLink($id, (string) $opened->publicToken, 'ana@example.test');
+        $this->respond($id, Respondent::guest((string) $this->recipient($id)->token), $this->answers());
+        SurveyResponseModel::query()->update(['recipient_id' => null]);
+
+        $export = $this->export('ana@example.test');
+
+        $this->assertTrue($export->data['surveys'][0]['answered']);
+        $this->assertSame('Sí, pero tu respuesta se guardó sin tu nombre y no se puede saber cuál es', $export->records[0]->fields['Respondida']);
+    }
+
+    public function test_nobody_gets_a_name_where_there_was_none(): void
+    {
+        [$id, $opened] = $this->openTo([], [], verifiedLink: true);
+        $this->app->make(PublicLinkAccessService::class)->requestLink($id, (string) $opened->publicToken, 'ana@example.test');
+        $this->respond($id, Respondent::guest((string) $this->recipient($id)->token), ['q-day' => 'o-1']);
+        $names = fn (): array => $this->app->make(SurveyResultsQueryInterface::class)->voters($id, ['q-day']);
+        $this->assertSame([], $names());
+
+        $this->erase(PersonalDataSubject::forEmail('ana@example.test'));
+
+        $this->assertSame([], $names());
+        $response = SurveyResponseModel::query()->sole();
+        $this->assertNull($response->guest_name);
+        $this->assertTrue($response->person_removed);
+    }
+
+    public function test_a_guest_named_by_their_address_is_kept_without_a_name(): void
+    {
+        [$id, $opened] = $this->openTo([], [new SurveyGuestDTO('guest-1', ' Ana.Garcia@example.test ', 'ana@example.test'), new SurveyGuestDTO('guest-2', 'Luis @ mesa 2', 'luis@example.test')]);
+        foreach ($opened->guestTokens as $token) {
+            $this->respond($id, Respondent::guest($token), $this->answers());
+        }
+
+        $this->assertSame([null, 'Luis @ mesa 2'], SurveyRecipientModel::query()->orderBy('guest_reference')->pluck('guest_name')->all());
+        $this->assertSame(1, SurveyResponseModel::query()->whereNull('guest_name')->count());
+        $this->assertTrue($this->export('ana@example.test')->data['surveys'][0]['answered']);
+    }
+
+    public function test_closing_drops_a_name_that_was_an_address_and_still_finds_the_answers(): void
+    {
+        [$id, $token] = $this->openToAna();
+        $this->respond($id, Respondent::guest($token), $this->answers());
+        [$anonymous] = $this->openTo([], [$this->ana()], anonymous: true);
+        SurveyRecipientModel::query()->update(['guest_name' => 'ana@example.test']);
+        SurveyResponseModel::query()->update(['guest_name' => 'ana@example.test', 'recipient_id' => null]);
+
+        $this->closeSurvey($id);
+        $this->closeSurvey($anonymous);
+
+        $this->assertStringNotContainsString('ana@example.test', implode('', $this->everyRow()));
+        $this->assertNull($this->recipient($anonymous)->email_fingerprint, 'Nothing is left to find.');
+        $this->assertSame('Me ha gustado', $this->export('ana@example.test')->records[0]->fields['¿Qué te ha parecido?']);
     }
 
     public function test_files_wait_for_the_commit(): void

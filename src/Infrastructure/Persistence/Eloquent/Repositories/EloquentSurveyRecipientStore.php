@@ -6,21 +6,23 @@ namespace Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories;
 
 use App\Application\Surveys\DTOs\SurveyAudienceDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Surveys\Application\Contracts\SurveyRecipientStoreInterface;
 use Modules\Surveys\Application\DTOs\AccessLinkRecipient;
 use Modules\Surveys\Application\Services\AddressMarks;
 use Modules\Surveys\Domain\Services\EmailNormalizer;
+use Modules\Surveys\Domain\Services\GuestName;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyRecipientModel;
+use Modules\Surveys\Infrastructure\PersonalData\AddressNames;
 
-final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterface
+final readonly class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterface
 {
+    public function __construct(private AddressNames $names) {}
+
     public function fix(SurveyId $surveyId, SurveyAudienceDTO $audience, array $guestTokens): void
     {
         foreach ($audience->userIds as $userId) {
@@ -31,7 +33,7 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
             SurveyRecipientModel::query()->create([
                 'survey_id' => $surveyId->value,
                 'guest_reference' => $guest->reference,
-                'guest_name' => $guest->displayName,
+                'guest_name' => GuestName::orNull($guest->displayName),
                 'guest_email' => $guest->email,
                 'token' => $guestTokens[$guest->reference] ?? null,
                 'token_hash' => isset($guestTokens[$guest->reference]) ? hash('sha256', $guestTokens[$guest->reference]) : null,
@@ -41,6 +43,8 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
 
     public function forgetGuestEmails(SurveyId $surveyId): void
     {
+        // First: a name that goes leaves nothing for a fingerprint to find
+        $this->names->forget($surveyId->value);
         $this->fingerprintGuests($surveyId);
 
         SurveyRecipientModel::query()
@@ -133,9 +137,8 @@ final class EloquentSurveyRecipientStore implements SurveyRecipientStoreInterfac
 
         foreach ($guests->lazyById() as $guest) {
             /** @var SurveyRecipientModel $guest */
-            try {
-                $email = Crypt::decryptString((string) $guest->getRawOriginal('guest_email'));
-            } catch (DecryptException) {
+            $email = $guest->readableEmail();
+            if ($email === null) {
                 Log::warning('surveys: the address of a guest could not be read when closing', ['survey_id' => $surveyId->value, 'recipient_id' => $guest->id]);
 
                 continue;

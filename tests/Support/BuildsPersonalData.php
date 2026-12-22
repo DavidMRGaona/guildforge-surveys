@@ -8,6 +8,7 @@ use App\Application\Surveys\DTOs\SurveyAudienceDTO;
 use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 use Modules\Surveys\Application\DTOs\IncomingFile;
 use Modules\Surveys\Application\DTOs\OpenedSurveyDTO;
@@ -75,5 +76,23 @@ trait BuildsPersonalData
     private function closeSurvey(SurveyId $id): void
     {
         $this->app->make(SurveyLifecycleService::class)->close($id);
+    }
+
+    /**
+     * Every row of every table of the module, as stored.
+     *
+     * @return array<string, string>
+     */
+    private function everyRow(): array
+    {
+        $rows = [];
+        foreach (DB::connection()->getSchemaBuilder()->getTables() as $table) {
+            if (str_starts_with((string) $table['name'], 'surveys_')) {
+                $rows[$table['name']] = DB::table($table['name'])->orderBy('id')->get()->toJson();
+            }
+        }
+        ksort($rows);
+
+        return $rows;
     }
 }

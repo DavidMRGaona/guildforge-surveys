@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Surveys\Infrastructure\Persistence\Eloquent\Models;
 
 use App\Infrastructure\Persistence\Eloquent\Concerns\StoresInstantsInStorageTimezone;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * Someone a survey was sent to, fixed when it opened: an account or a guest. An address that
@@ -51,6 +53,20 @@ final class SurveyRecipientModel extends Model
      * @var list<string>
      */
     protected $fillable = ['id', 'survey_id', 'user_id', 'guest_reference', 'guest_name', 'guest_email', 'token', 'token_hash', 'email_fingerprint', 'source', 'notified_at', 'reminded_at'];
+
+    /**
+     * Null for no address, or one encrypted with an application key the site no longer has.
+     */
+    public function readableEmail(): ?string
+    {
+        $stored = $this->getRawOriginal('guest_email');
+
+        try {
+            return is_string($stored) ? Crypt::decryptString($stored) : null;
+        } catch (DecryptException) {
+            return null;
+        }
+    }
 
     /**
      * @return array<string, string>

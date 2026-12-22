@@ -186,6 +186,34 @@ final class ErasureRacesTest extends ModuleTestCase
     }
 
     /**
+     * Two people who share surveys, erased at once: every survey of a person is held in one go and
+     * in the same order, whatever they are in it, so neither erasure waits for the other.
+     */
+    public function test_an_erasure_holds_every_survey_at_once_and_in_order(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('SQLite has no row locks.');
+        }
+
+        $account = UserModel::factory()->create(['email' => 'ana@example.test', 'email_verified_at' => now()]);
+        $ids = [$this->openTo([], [$this->ana()])[0]->value, $this->openTo([$account], [])[0]->value];
+        $ids[] = $this->openTo([], [])[0]->value;
+        SurveyModel::query()->findOrFail($ids[2])->update(['reviewed_by' => $account->id, 'rejection_reason' => 'Falta la fecha']);
+        sort($ids);
+        $subject = PersonalDataSubject::forAccount($account->id, 'ana@example.test');
+        DB::enableQueryLog();
+
+        DB::transaction(function () use ($subject): void {
+            $this->app->make(ParticipationPersonalDataSource::class)->eraseFor($subject);
+            $this->app->make(OrganizationPersonalDataSource::class)->eraseFor($subject);
+        });
+
+        $locks = array_values(array_filter(DB::getQueryLog(), static fn (array $query): bool => str_ends_with($query['query'], 'for update')));
+        $this->assertSame($ids, $locks[0]['bindings']);
+        $this->assertStringContainsString('order by "id" asc', $locks[0]['query']);
+    }
+
+    /**
      * Runs once, as another process that commits at the worst moment: before whoever takes the
      * survey's lock reads it, or right before the write of whoever never took it.
      */
