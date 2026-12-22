@@ -47,7 +47,9 @@ final readonly class AddressNames
         }
 
         foreach ($this->named(SurveyResponseModel::query())->where('survey_id', $surveyId)->get()->filter($isAddress) as $response) {
-            SurveyResponseModel::query()->whereKey($response->id)->update(['guest_name' => null]);
+            // Only a link of one's own gives a response a name. Those from before `verified` may not say
+            // so, and without either the daily run would never find them
+            SurveyResponseModel::query()->whereKey($response->id)->update(['guest_name' => null, 'verified' => true]);
         }
 
         foreach ($recipients as $recipient) {

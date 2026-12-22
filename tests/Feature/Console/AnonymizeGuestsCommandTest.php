@@ -331,6 +331,26 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         }
     }
 
+    public function test_answers_that_lose_a_shared_address_as_their_name_still_go_after_the_period(): void
+    {
+        [$id, $opened] = $this->openTo([], [$this->ana(), new SurveyGuestDTO('guest-2', 'Ana otra vez', 'ana@example.test')]);
+        foreach ($opened->guestTokens as $token) {
+            $this->respond($id, Respondent::guest($token), ['q-text' => 'Soy Ana'], ExampleFiles::incoming('q-file', ExampleFiles::photo()));
+        }
+        // As kept before the public link could ask for an address, on a survey that had one
+        SurveyRecipientModel::query()->update(['guest_name' => 'ana@example.test']);
+        SurveyResponseModel::query()->update(['guest_name' => 'ana@example.test', 'recipient_id' => null, 'verified' => false]);
+
+        $this->closeSurvey($id);
+        $this->assertSame([null, null], SurveyResponseModel::query()->pluck('guest_name')->all());
+        $this->travel(91)->days();
+        $this->runCommand();
+
+        $this->assertSame([true, true], SurveyResponseModel::query()->pluck('person_removed')->all());
+        $this->assertSame(['', ''], SurveyAnswerModel::query()->where('question_id', 'q-text')->pluck('text_value')->all());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
     public function test_a_second_run_changes_no_row(): void
     {
         $this->closeSurvey($this->answeredByAna());
