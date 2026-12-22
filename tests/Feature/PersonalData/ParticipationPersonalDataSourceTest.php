@@ -16,6 +16,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\Contracts\SurveyNotifierInterface;
 use Modules\Surveys\Application\DTOs\Respondent;
 use Modules\Surveys\Application\Services\PublicLinkAccessService;
@@ -34,6 +35,7 @@ use Modules\Surveys\Infrastructure\PersonalData\ParticipationPersonalDataSource;
 use Modules\Surveys\Tests\Support\BuildsPersonalData;
 use Modules\Surveys\Tests\Support\ExampleFiles;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
+use RuntimeException;
 use Tests\Support\PersonalData\PersonalDataPerson;
 use Tests\Support\PersonalData\PersonalDataSourceTestCase;
 
@@ -378,7 +380,7 @@ final class ParticipationPersonalDataSourceTest extends PersonalDataSourceTestCa
         $this->assertSame(['Invitado/a', 'Luis', 'Luis'], SurveyResponseModel::query()->orderBy('guest_name')->pluck('guest_name')->all());
     }
 
-    public function test_a_file_that_cannot_be_deleted_costs_nothing_and_waits_for_the_daily_sweep(): void
+    public function test_files_wait_for_the_commit(): void
     {
         [$id, $token] = $this->openToAna();
         $this->respond($id, Respondent::guest($token), $this->answers(), ExampleFiles::incoming('q-file', ExampleFiles::photo()));
@@ -390,6 +392,23 @@ final class ParticipationPersonalDataSourceTest extends PersonalDataSourceTestCa
 
         $this->assertCount(1, Storage::disk('local')->allFiles());
         $this->assertSame(1, SurveyAnswerFileModel::query()->count());
+    }
+
+    public function test_a_file_that_cannot_be_deleted_never_costs_the_erasure_and_waits_for_the_daily_sweep(): void
+    {
+        [$id, $token] = $this->openToAna();
+        $this->respond($id, Respondent::guest($token), $this->answers(), ExampleFiles::incoming('q-file', ExampleFiles::photo()));
+        $broken = $this->createStub(AnswerFileStoreInterface::class);
+        $broken->method('discard')->willThrowException(new RuntimeException('The disk is gone.'));
+        $this->app->instance(AnswerFileStoreInterface::class, $broken);
+
+        $this->erase(PersonalDataSubject::forEmail('ana@example.test'));
+
+        $this->assertSame('Invitado/a', SurveyResponseModel::query()->sole()->guest_name);
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->app->forgetInstance(AnswerFileStoreInterface::class);
+        $this->travel(2)->days();
+        $this->assertSame(1, $this->app->make(AnswerFileStoreInterface::class)->pruneOrphans(now()->subDay()->toDateTimeImmutable()));
     }
 
     public function test_every_table_of_the_module_is_covered_or_holds_nobody(): void
