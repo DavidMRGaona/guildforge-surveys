@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { CircleCheck, CircleX } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { QuizFeedback } from '../../types/Respond';
@@ -9,9 +10,11 @@ const props = defineProps<{
     anonymous: boolean;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
-const list = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
+const list = computed(
+    () => new Intl.ListFormat(locale.value, { style: 'long', type: 'conjunction' })
+);
 </script>
 
 <template>

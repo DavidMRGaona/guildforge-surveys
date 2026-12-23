@@ -97,7 +97,9 @@ function percent(value: number): string {
     }).format(value);
 }
 
-const answers = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
+const answers = computed(
+    () => new Intl.ListFormat(locale.value, { style: 'long', type: 'conjunction' })
+);
 
 /** The labels of a scored question's correct options, in the order of its options. */
 function correctAnswers(question: OrganizerQuestionResult): string[] {
