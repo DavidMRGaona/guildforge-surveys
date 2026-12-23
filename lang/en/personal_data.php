@@ -21,6 +21,7 @@ return [
         'record' => 'Survey ":title"',
         'unnamed_file' => 'Unnamed file',
         'file' => ':name (:type, :size). You can ask the association for the file',
+        'place' => 'Place :place: :option',
         'fields' => [
             'about' => 'About',
             'name' => 'Name',

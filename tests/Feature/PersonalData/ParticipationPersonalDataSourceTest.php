@@ -32,11 +32,13 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyParticipationModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyRecipientModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
+use Modules\Surveys\Infrastructure\PersonalData\AnswersInWords;
 use Modules\Surveys\Infrastructure\PersonalData\OrganizationPersonalDataSource;
 use Modules\Surveys\Infrastructure\PersonalData\ParticipationPersonalDataSource;
 use Modules\Surveys\Tests\Support\BuildsPersonalData;
 use Modules\Surveys\Tests\Support\ExampleFiles;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Support\PersonalData\PersonalDataPerson;
 use Tests\Support\PersonalData\PersonalDataSourceTestCase;
@@ -325,6 +327,21 @@ final class ParticipationPersonalDataSourceTest extends PersonalDataSourceTestCa
         $everything = (string) json_encode([$export->data, $export->records], JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('Eva', $everything);
         $this->assertStringNotContainsString($opened->guestTokens['guest-1'], $everything);
+    }
+
+    #[TestWith(['es', '1.º Catan. 2.º Carcassonne', '1,5 MB'])]
+    #[TestWith(['en', 'Place 1: Catan. Place 2: Carcassonne', '1.5 MB'])]
+    public function test_places_and_sizes_are_written_as_in_the_language_of_the_site(string $locale, string $places, string $size): void
+    {
+        app()->setLocale($locale);
+
+        $fields = $this->app->make(AnswersInWords::class)->fields([
+            ['question' => 'Orden', 'values' => [['place' => 1, 'option' => 'Catan'], ['place' => 2, 'option' => 'Carcassonne']]],
+            ['question' => 'Foto', 'values' => [['file' => 'foto.jpg', 'content_type' => 'image/jpeg', 'size' => 1_572_864]]],
+        ], []);
+
+        $this->assertSame($places, $fields['Orden']);
+        $this->assertStringContainsString($size, $fields['Foto']);
     }
 
     public function test_an_account_keeps_its_id_and_loses_what_it_wrote(): void

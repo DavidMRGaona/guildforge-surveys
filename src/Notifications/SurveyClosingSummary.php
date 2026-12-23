@@ -14,6 +14,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Number;
 use Modules\Surveys\Application\DTOs\Summary\ClosingSummaryDTO;
 use Modules\Surveys\Application\DTOs\Summary\SummaryQuestionDTO;
 use Modules\Surveys\Filament\Resources\SurveyResource;
@@ -96,7 +97,7 @@ final class SurveyClosingSummary extends Notification implements HasMailCategory
         if ($summary->responses > 0) {
             if ($summary->quizMean !== null) {
                 $mail->line(__('surveys::emails.closing_summary.quiz_mean', [
-                    'mean' => number_format($summary->quizMean, 1, ',', '.'),
+                    'mean' => $this->average($summary->quizMean),
                     'max' => $summary->quizMaxPoints,
                 ]));
             }
@@ -111,6 +112,14 @@ final class SurveyClosingSummary extends Notification implements HasMailCategory
         }
 
         return $mail->action(__('surveys::emails.closing_summary.action'), $this->url());
+    }
+
+    /**
+     * «4,5» in Spanish, «4.5» in English, always with one decimal.
+     */
+    private function average(float $value): string
+    {
+        return (string) Number::format($value, precision: 1, locale: app()->getLocale());
     }
 
     private function responsesLine(): string
@@ -148,7 +157,7 @@ final class SurveyClosingSummary extends Notification implements HasMailCategory
         if ($question->mean !== null) {
             return trans_choice('surveys::emails.closing_summary.question_mean', $question->answered, [
                 'title' => $title,
-                'mean' => number_format($question->mean, 1, ',', '.'),
+                'mean' => $this->average($question->mean),
                 'min' => (int) $question->scaleMin,
                 'max' => (int) $question->scaleMax,
                 'answered' => $question->answered,
