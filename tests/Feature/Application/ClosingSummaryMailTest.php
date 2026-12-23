@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Modules\Surveys\Application\Contracts\ClosingSummaryNotifierInterface;
 use Modules\Surveys\Application\DTOs\Respondent;
+use Modules\Surveys\Application\DTOs\Summary\ClosingSummaryDTO;
+use Modules\Surveys\Application\DTOs\Summary\SummaryQuestionDTO;
 use Modules\Surveys\Application\Factories\SubjectSnapshotFactory;
 use Modules\Surveys\Application\Services\OrganizerSurveyService;
 use Modules\Surveys\Application\Services\SubmissionService;
@@ -34,6 +36,7 @@ use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Modules\Surveys\Filament\Resources\SurveyResource;
 use Modules\Surveys\Notifications\SurveyClosingSummary;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Support\Analytics\InteractsWithUsageEvents;
 use Tests\Support\Modules\InteractsWithModulePanel;
@@ -242,6 +245,21 @@ final class ClosingSummaryMailTest extends ModuleTestCase
 
             return true;
         });
+    }
+
+    #[TestWith(['es', 'Nota media: 7,5 de 10 puntos', 'media de 4,0, de 1 a 5'])]
+    #[TestWith(['en', 'Average score: 7.5 of 10 points', 'average of 4.0, from 1 to 5'])]
+    public function test_the_averages_are_written_as_in_the_language_of_the_site(string $locale, string $score, string $average): void
+    {
+        app()->setLocale($locale);
+        $question = new SummaryQuestionDTO(title: '¿Qué tal?', answered: 2, mean: 4.0, scaleMin: 1, scaleMax: 5);
+        $summary = new ClosingSummaryDTO('Valora', null, visible: true, responses: 2, questions: [$question], quizMean: 7.5, quizMaxPoints: 10);
+        $mail = new SurveyClosingSummary($summary, (string) Str::uuid(), inPanel: false, siteName: 'Asociación de ejemplo');
+
+        $text = implode("\n", $mail->toMail($this->organizer)->introLines);
+
+        $this->assertStringContainsString($score, $text);
+        $this->assertStringContainsString($average, $text);
     }
 
     public function test_an_anonymous_survey_below_the_minimum_says_so_and_gives_no_figure(): void

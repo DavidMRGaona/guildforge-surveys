@@ -21,6 +21,7 @@ return [
         'record' => 'Encuesta ":title"',
         'unnamed_file' => 'Archivo sin nombre',
         'file' => ':name (:type, :size). Puedes pedir el archivo a la asociación',
+        'place' => ':place.º :option',
         'fields' => [
             'about' => 'Sobre',
             'name' => 'Nombre',

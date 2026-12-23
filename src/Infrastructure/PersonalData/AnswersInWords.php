@@ -150,13 +150,21 @@ final readonly class AnswersInWords
     private function words(array $value): string
     {
         return match (true) {
-            isset($value['file']) => __('surveys::personal_data.participation.file', ['name' => $value['file'], 'type' => $value['content_type'], 'size' => Number::fileSize((int) $value['size'], maxPrecision: 1)]),
+            isset($value['file']) => __('surveys::personal_data.participation.file', ['name' => $value['file'], 'type' => $value['content_type'], 'size' => $this->size((int) $value['size'])]),
             isset($value['row']) => "{$value['row']}: {$value['option']}",
-            isset($value['place']) => "{$value['place']}.º {$value['option']}",
+            isset($value['place']) => __('surveys::personal_data.participation.place', ['place' => $value['place'], 'option' => $value['option']]),
             isset($value['date']) => $this->day((string) $value['date']),
             isset($value['other']) => __('surveys::messages.export.other', ['text' => $value['other']]),
             default => (string) reset($value),
         };
+    }
+
+    /**
+     * «1,5 MB» in Spanish, «1.5 MB» in English: on its own, Laravel writes every number as in English.
+     */
+    private function size(int $bytes): string
+    {
+        return Number::withLocale(app()->getLocale(), static fn (): string => Number::fileSize($bytes, maxPrecision: 1));
     }
 
     /**
