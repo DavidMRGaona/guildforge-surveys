@@ -44,7 +44,7 @@ const quizResults: ManageResultsProps = {
         visible: true,
         hiddenReason: null,
         responses: 1,
-        audienceSize: null,
+        audienceSize: 1,
         rate: null,
         questions: [
             {
@@ -54,8 +54,8 @@ const quizResults: ManageResultsProps = {
                 answered: 1,
                 belowMinimum: false,
                 buckets: [
-                    { key: 'a', label: 'Azul', count: 1 },
-                    { key: 'b', label: 'Rojo', count: 0 },
+                    { key: 'a', label: 'Azul', count: 1, voters: [] },
+                    { key: 'b', label: 'Rojo', count: 0, voters: [] },
                 ],
                 grid: null,
                 mean: null,
