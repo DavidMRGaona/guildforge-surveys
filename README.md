@@ -85,7 +85,7 @@ Para repetir una encuesta sin montarla a mano:
 
 Una encuesta general (no la de un sujeto) puede anunciarse al abrirse en los canales del módulo de notificaciones a canales (Telegram, Discord, Slack y WhatsApp), con la casilla «Anunciar en los canales» del panel, que se elige mientras es un borrador. El anuncio lleva el título, la descripción, la fecha de cierre y el enlace: el público si la encuesta lo tiene; si no, el de responder, que pide iniciar sesión y solo deja responder a la audiencia. Solo se anuncia la primera apertura, ni el recordatorio ni el cierre.
 
-Si la encuesta se cierra, vuelve a revisión o se borra antes de que salga el mensaje, no se anuncia. Quien envía lo pregunta justo antes con el contrato `AnnouncedContentSourceInterface` del core (`surveys.survey`, core ≥ 3.121).
+Si la encuesta se cierra, vuelve a revisión, se borra o cambia de enlace público antes de que salga el mensaje, no se anuncia. Quien envía lo pregunta justo antes con el contrato `AnnouncedContentSourceInterface` del core (`surveys.survey`, core ≥ 3.121).
 
 Los módulos no dependen entre sí: este despacha el evento del core `GeneralSurveyOpened` (core ≥ 3.30) y el de notificaciones a canales lo escucha si está instalado, siempre que cada canal tenga activo el tipo «Encuestas».
 

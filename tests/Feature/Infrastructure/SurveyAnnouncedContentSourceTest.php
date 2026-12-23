@@ -19,6 +19,7 @@ use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\ResultsSettings;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Modules\Surveys\Infrastructure\AnnouncedContent\SurveyAnnouncedContentSource;
+use Modules\Surveys\Infrastructure\Services\ChannelSurveyAnnouncer;
 use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTest;
 use Tests\Support\AnnouncedContent\AnnouncedContentSourceTestCase;
 
@@ -45,9 +46,11 @@ final class SurveyAnnouncedContentSourceTest extends AnnouncedContentSourceTestC
     {
         $id = $this->createAnnounceableContent();
 
+        $url = $this->announcedContentUrl($id);
+
         $this->surveys()->delete(new SurveyId($id));
 
-        $this->assertSame(AnnouncedContentStatus::Withdrawn, $this->announcedContentStatus($id));
+        $this->assertSame(AnnouncedContentStatus::Withdrawn, $this->announcedContentStatus($id, $url));
     }
 
     /** The command that closes it runs every few minutes: the date decides before it does */
@@ -71,6 +74,20 @@ final class SurveyAnnouncedContentSourceTest extends AnnouncedContentSourceTestC
         $this->assertSame(AnnouncedContentStatus::Withdrawn, $this->announcedContentStatus($id));
     }
 
+    /** Still open, but the link that was announced refuses to answer */
+    public function test_a_survey_whose_public_link_was_renewed_does_not_go_out_with_the_old_one(): void
+    {
+        $id = $this->openSurvey(announce: true, publicLink: true);
+        $announced = $this->announcedContentUrl($id);
+        $this->assertSame(AnnouncedContentStatus::Announceable, $this->announcedContentStatus($id, $announced));
+
+        $survey = $this->surveys()->findOrFail(new SurveyId($id));
+        $survey->renewPublicToken(str_repeat('b', 40));
+        $this->surveys()->save($survey);
+
+        $this->assertSame(AnnouncedContentStatus::Withdrawn, $this->announcedContentStatus($id, $announced));
+    }
+
     public function test_a_survey_nobody_asked_to_announce_does_not_go_out(): void
     {
         $this->assertSame(AnnouncedContentStatus::Withdrawn, $this->announcedContentStatus($this->openSurvey(announce: false)));
@@ -91,7 +108,12 @@ final class SurveyAnnouncedContentSourceTest extends AnnouncedContentSourceTestC
         $this->app->make(SurveyLifecycleService::class)->close(new SurveyId($id));
     }
 
-    private function openSurvey(bool $announce): string
+    protected function announcedContentUrl(string $id): string
+    {
+        return ChannelSurveyAnnouncer::urlOf($this->surveys()->findOrFail(new SurveyId($id)));
+    }
+
+    private function openSurvey(bool $announce, bool $publicLink = false): string
     {
         $survey = new Survey(
             id: SurveyId::generate(),
@@ -102,7 +124,7 @@ final class SurveyAnnouncedContentSourceTest extends AnnouncedContentSourceTestC
             anonymous: true,
             results: ResultsSettings::defaultsFor(SurveyKind::Form),
             audienceType: AudienceType::AllUsers,
-            publicLinkEnabled: false,
+            publicLinkEnabled: $publicLink,
             closesAt: new DateTimeImmutable('+7 days'),
         );
         $survey->chooseChannelAnnouncement($announce);

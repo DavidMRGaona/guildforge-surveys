@@ -20,18 +20,24 @@ use Throwable;
  */
 final readonly class ChannelSurveyAnnouncer implements SurveyAnnouncerInterface
 {
-    public function announceOpened(Survey $survey): void
+    /** Where the survey is answered now: a public link that is renewed changes it */
+    public static function urlOf(Survey $survey): string
     {
         $id = $survey->id()->value;
         $token = $survey->publicToken();
 
+        return $token === null ? route('surveys.respond', $id) : route('surveys.public', [$id, $token]);
+    }
+
+    public function announceOpened(Survey $survey): void
+    {
         $event = new GeneralSurveyOpened(
-            surveyId: $id,
+            surveyId: $survey->id()->value,
             title: $survey->title(),
             description: $survey->description(),
             isPoll: $survey->kind() === SurveyKind::Poll,
             closesAt: $survey->closesAt(),
-            url: $token === null ? route('surveys.respond', $id) : route('surveys.public', [$id, $token]),
+            url: self::urlOf($survey),
             sourceType: SurveyAnnouncedContentSource::TYPE,
         );
 
