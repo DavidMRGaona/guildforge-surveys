@@ -162,9 +162,11 @@ final class SurveyChannelAnnouncementTest extends ModuleTestCase
         try {
             $this->app->make(SurveyLifecycleService::class)->open($survey->id());
             $this->fail('The opening should have failed.');
-        } catch (RuntimeException) {
-            Event::assertNotDispatched(GeneralSurveyOpened::class);
+        } catch (RuntimeException $exception) {
+            $this->assertSame('The database went away.', $exception->getMessage());
         }
+
+        Event::assertNotDispatched(GeneralSurveyOpened::class);
     }
 
     public function test_a_failing_listener_does_not_break_the_opening(): void
