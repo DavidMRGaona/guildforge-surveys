@@ -14,6 +14,7 @@ use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Enums\AudienceType;
 use Modules\Surveys\Domain\Enums\PublicLinkMode;
 use Modules\Surveys\Domain\Enums\SurveyKind;
+use Modules\Surveys\Domain\Exceptions\InvalidSubmissionException;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\ResultsSettings;
@@ -93,7 +94,7 @@ final class SurveysUsageEventsTest extends ModuleTestCase
         try {
             $this->app->make(SubmissionService::class)->submit($id, Respondent::account($this->people[0]->id), ['q-1' => 'unknown']);
             $this->fail('The answer was invalid.');
-        } catch (\Throwable) {
+        } catch (InvalidSubmissionException) {
             // Refused
         }
 
