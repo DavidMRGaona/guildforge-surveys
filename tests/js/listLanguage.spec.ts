@@ -100,12 +100,14 @@ describe('the lists of answers on a site in English', () => {
     it('joins the right answers in English for whoever takes the quiz', () => {
         const wrapper = mount(QuizFeedback, { props: { quiz: quizFeedback, anonymous: false } });
 
-        expect(wrapper.text()).toContain('Azul and Rojo');
+        expect(wrapper.text()).toContain('Correct answers: Azul and Rojo');
     });
 
     it('joins them in English in the results too', () => {
         const wrapper = mount(Results, { props: quizResults });
 
-        expect(wrapper.get('[data-testid="correct-answers"]').text()).toContain('Azul and Rojo');
+        expect(wrapper.get('[data-testid="correct-answers"]').text()).toContain(
+            'Correct answers: Azul and Rojo'
+        );
     });
 });
