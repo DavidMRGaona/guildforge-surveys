@@ -67,14 +67,14 @@ final class SurveyMailSubjectTitleSourceTest extends MailSubjectTitleSourceTestC
 
     #[TestWith(['open'])]
     #[TestWith(['closed'])]
-    public function test_whoever_it_was_sent_to_or_answered_it_reads_it(string $status): void
+    public function test_whoever_it_was_sent_to_reads_it_and_answering_it_gives_nothing_away(string $status): void
     {
         $survey = $this->activitySurvey(['title' => 'Cena', 'status' => $status, 'anonymous' => true]);
         $this->invite($survey, $asked = UserModel::factory()->create());
         $this->participation($survey, $answered = UserModel::factory()->create());
 
         $this->assertSame('Cena', $this->mailSubjectTitleFor($asked, $survey->id));
-        $this->assertSame('Cena', $this->mailSubjectTitleFor($answered, $survey->id));
+        $this->assertNull($this->mailSubjectTitleFor($answered, $survey->id));
         $this->assertNull($this->mailSubjectTitleFor(UserModel::factory()->create(), $survey->id));
     }
 
