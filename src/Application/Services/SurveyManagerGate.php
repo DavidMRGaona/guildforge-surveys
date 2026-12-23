@@ -24,9 +24,14 @@ final readonly class SurveyManagerGate
             return false;
         }
 
-        $source = $this->sources->source($subject->sourceType);
+        return $this->canManageSubject($userId, $subject->sourceType, $subject->subjectId);
+    }
 
-        return $source instanceof SurveySubjectSourceInterface && $source->canManage($userId, $subject->subjectId);
+    public function canManageSubject(string $userId, string $sourceType, string $subjectId): bool
+    {
+        $source = $this->sources->source($sourceType);
+
+        return $source instanceof SurveySubjectSourceInterface && $source->canManage($userId, $subjectId);
     }
 
     /**

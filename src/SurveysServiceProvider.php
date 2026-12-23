@@ -10,6 +10,7 @@ use App\Application\AnnouncedContent\Contracts\AnnouncedContentSourceInterface;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
+use App\Application\Mail\Contracts\MailSubjectTitleSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\NavigationItemDTO;
@@ -72,6 +73,7 @@ use Modules\Surveys\Infrastructure\Files\DiskAnswerFileStore;
 use Modules\Surveys\Infrastructure\Files\ForgetsNoticesWithSurvey;
 use Modules\Surveys\Infrastructure\Knowledge\HasTrendsCapability;
 use Modules\Surveys\Infrastructure\Knowledge\OrganizesSurveysCapability;
+use Modules\Surveys\Infrastructure\Mail\SurveyMailSubjectTitleSource;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
@@ -593,6 +595,16 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [ResponseActivitySource::class];
+    }
+
+    /**
+     * What the surveys somebody muted are called now (core#1229). An older core never asks for it.
+     *
+     * @return list<class-string<MailSubjectTitleSourceInterface>>
+     */
+    public function registerMailSubjectTitleSources(): array
+    {
+        return [SurveyMailSubjectTitleSource::class];
     }
 
     /**
