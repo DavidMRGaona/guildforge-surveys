@@ -425,7 +425,7 @@ return [
                     'sunday' => 'Sunday',
                 ],
                 'columns' => [
-                    'rarely' => 'Rarely or never',
+                    'rarely' => 'Usually not',
                     'sometimes' => 'Sometimes',
                     'usually' => 'Almost always',
                 ],
