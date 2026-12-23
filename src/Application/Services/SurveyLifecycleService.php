@@ -31,7 +31,6 @@ use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Services\SurveyDefinitionValidator;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\ResultsSettings;
-use Modules\Surveys\Domain\ValueObjects\SubjectSnapshot;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Throwable;
 
@@ -187,7 +186,7 @@ final readonly class SurveyLifecycleService
             $this->notifier->notifyOpened($survey->id());
         }
 
-        if (! $survey->subject() instanceof SubjectSnapshot && $survey->announceInChannels()) {
+        if ($survey->isAnnouncedInChannels()) {
             $this->announcer->announceOpened($survey);
         }
 

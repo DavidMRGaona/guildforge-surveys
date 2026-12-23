@@ -6,6 +6,7 @@ namespace Modules\Surveys;
 
 use App\Application\Activity\Contracts\ActivitySourceInterface;
 use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
+use App\Application\AnnouncedContent\Contracts\AnnouncedContentSourceInterface;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
@@ -65,6 +66,7 @@ use Modules\Surveys\Filament\Pages\SurveyTrendsPage;
 use Modules\Surveys\Filament\Widgets\PendingSurveyReviewsWidget;
 use Modules\Surveys\Infrastructure\Activity\AnnouncesActivityChanges;
 use Modules\Surveys\Infrastructure\Activity\ResponseActivitySource;
+use Modules\Surveys\Infrastructure\AnnouncedContent\SurveyAnnouncedContentSource;
 use Modules\Surveys\Infrastructure\Files\DeletesAnswerFilesWithSurvey;
 use Modules\Surveys\Infrastructure\Files\DiskAnswerFileStore;
 use Modules\Surveys\Infrastructure\Files\ForgetsNoticesWithSurvey;
@@ -569,6 +571,17 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerCalendarSources(): array
     {
         return [];
+    }
+
+    /**
+     * Whether what the module announces to the channels can still be announced when the message goes
+     * out (core#1169): the general surveys.
+     *
+     * @return list<class-string<AnnouncedContentSourceInterface>>
+     */
+    public function registerAnnouncedContentSources(): array
+    {
+        return [SurveyAnnouncedContentSource::class];
     }
 
     /**

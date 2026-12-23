@@ -66,7 +66,7 @@ Lleva la tasa de respuesta, la opción más votada de cada pregunta de opciones,
 
 ## Anuncio en canales
 
-Si tu web tiene el módulo de notificaciones a canales, una encuesta general con **Anunciar en los canales** se publica al abrirse en los canales configurados (Telegram, Discord, Slack o WhatsApp), con el título, el cierre y el enlace. No es un correo y solo se anuncia la primera apertura.
+Si tu web tiene el módulo de notificaciones a canales, una encuesta general con **Anunciar en los canales** se publica al abrirse en los canales configurados (Telegram, Discord, Slack o WhatsApp), con el título, el cierre y el enlace. No es un correo y solo se anuncia la primera apertura. Si la cierras o la borras antes de que salga el mensaje, no se anuncia.
 
 ## Si algo no sale bien
 

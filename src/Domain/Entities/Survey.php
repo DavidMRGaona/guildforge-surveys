@@ -779,6 +779,15 @@ final class Survey
         return $this->subjectEndKey;
     }
 
+    /**
+     * Whether it is announced on opening: a general survey (never one about a module's record) whose
+     * organizer asked for it.
+     */
+    public function isAnnouncedInChannels(): bool
+    {
+        return ! $this->subject instanceof SubjectSnapshot && $this->announceInChannels;
+    }
+
     public function announceInChannels(): bool
     {
         return $this->announceInChannels;
