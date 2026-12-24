@@ -51,6 +51,8 @@ La guía de anonimato explica por qué.
 
 Pulsa **Exportar CSV** o **Exportar Excel**: una fila por respuesta y una columna por pregunta. La celda de quien no llegó a una pregunta por los saltos dice **No llegó**, y la de un texto que ya no está, **Texto borrado**. La exportación de una encuesta anónima no lleva ni la persona ni la fecha, y mientras sus resultados no se pueden ver, tampoco se puede exportar.
 
+Un texto que empiece por `=`, `+`, `-` o `@` sale con una comilla delante, para que ninguna hoja de cálculo lo ejecute como una fórmula. En el CSV la comilla aparece también dentro del texto, si uno de esos signos va detrás de una coma, un punto y coma o un salto de línea, como en una lista con guiones.
+
 > [!IMPORTANT]
 > Los archivos que se envían como respuesta solo los ve quien gestiona la encuesta. Sus enlaces caducan a los 30 minutos: recarga la página para renovarlos.
 
