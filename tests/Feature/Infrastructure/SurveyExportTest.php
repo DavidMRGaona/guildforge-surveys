@@ -214,6 +214,36 @@ final class SurveyExportTest extends ModuleTestCase
         $this->assertStringContainsString('Partida estupenda, sí', $csv);
     }
 
+    /**
+     * The file uses `;`, but whoever opens it may split it by another separator
+     */
+    public function test_no_cell_of_the_csv_is_a_formula_however_it_is_split(): void
+    {
+        $rows = (static function () {
+            yield ['x,=1+1', "x\t@SUM(A1)", 3, null];
+            yield ['x;-1+1', "x\n+1+1", 5, 'Bien, sin más'];
+        })();
+        $output = fopen('php://memory', 'w+b');
+        $this->assertIsResource($output);
+
+        (new CsvSurveyExport)->write(new ExportTable(['Pregunta,=1+1', 'Otra', 'Nota', 'Nada'], $rows, 'encuesta'), $output);
+
+        foreach ([';', ',', "\t"] as $separator) {
+            fseek($output, 3);
+
+            while (is_array($row = fgetcsv($output, separator: $separator, escape: ''))) {
+                foreach ($row as $cell) {
+                    $this->assertDoesNotMatchRegularExpression('/^[ "]*[=+\-@]/', (string) $cell);
+                }
+            }
+        }
+
+        fseek($output, 3);
+        $this->assertSame(["Pregunta,'=1+1", 'Otra', 'Nota', 'Nada'], fgetcsv($output, separator: ';', escape: ''));
+        $this->assertSame(["x,'=1+1", "x\t'@SUM(A1)", '3', ''], fgetcsv($output, separator: ';', escape: ''));
+        $this->assertSame(["x;'-1+1", "x\n'+1+1", '5', 'Bien, sin más'], fgetcsv($output, separator: ';', escape: ''));
+    }
+
     public function test_the_excel_file_opens_and_holds_the_same_table(): void
     {
         [$id] = $this->openForm(anonymous: false);
