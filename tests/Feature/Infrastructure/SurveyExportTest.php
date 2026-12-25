@@ -247,7 +247,7 @@ final class SurveyExportTest extends ModuleTestCase
     public function test_the_excel_file_opens_and_holds_the_same_table(): void
     {
         [$id] = $this->openForm(anonymous: false);
-        $this->answer($id, 0, ['q-short' => '=1+1']);
+        $this->answer($id, 0, ['q-short' => '=1+1', 'q-paragraph' => 'Luz, -5 €']);
         $path = tempnam(sys_get_temp_dir(), 'survey').'.xlsx';
 
         (new XlsxSurveyExport)->writeToFile($this->app->make(SurveyExportTable::class)->build($id), $path);
@@ -265,6 +265,8 @@ final class SurveyExportTest extends ModuleTestCase
 
         $this->assertSame(__('surveys::messages.export.date'), $read[0][0]);
         $this->assertSame("'=1+1", $read[1][2]);
+        // A cell of a workbook is never split: only its start matters
+        $this->assertContains('Luz, -5 €', $read[1]);
     }
 
     public function test_the_results_page_offers_the_downloads_only_while_the_results_are_visible(): void
