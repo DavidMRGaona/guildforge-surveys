@@ -40,9 +40,9 @@ trait AnswersExampleSurveys
         ExampleThingSource::reset();
         $this->app->make(SurveySubjectSourceRegistryInterface::class)->register(ExampleThingSource::class);
         $this->people = [
-            UserModel::factory()->create(['name' => 'Persona A']),
-            UserModel::factory()->create(['name' => 'Persona B']),
-            UserModel::factory()->create(['name' => 'Persona C']),
+            UserModel::factory()->create(['name' => 'Cuenta A', 'display_name' => 'Persona A']),
+            UserModel::factory()->create(['name' => 'Cuenta B', 'display_name' => 'Persona B']),
+            UserModel::factory()->create(['name' => 'Cuenta C', 'display_name' => 'Persona C']),
         ];
     }
 

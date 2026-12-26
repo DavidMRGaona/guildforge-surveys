@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Infrastructure\Persistence\Eloquent\Repositories;
 
+use App\Domain\Profiles\PublicName;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\DTOs\StoredAnswerFile;
+use Modules\Surveys\Application\Enums\VoterNames;
 use Modules\Surveys\Domain\ValueObjects\Submission\AnswerValue;
 use Modules\Surveys\Domain\ValueObjects\Submission\Submission;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
@@ -19,6 +21,8 @@ use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseMod
  */
 final class EloquentSurveyResultsQuery implements SurveyResultsQueryInterface
 {
+    private const array NAME_COLUMNS = ['u.name as user_name', 'u.display_name as public_name', 'u.anonymized_at', 'r.guest_name'];
+
     public function responseCount(SurveyId $surveyId): int
     {
         return SurveyResponseModel::query()->where('survey_id', $surveyId->value)->count();
@@ -141,53 +145,53 @@ final class EloquentSurveyResultsQuery implements SurveyResultsQueryInterface
         return $texts;
     }
 
-    public function voters(SurveyId $surveyId, array $questionIds): array
+    public function voters(SurveyId $surveyId, array $questionIds, VoterNames $names): array
     {
         $rows = $this->answers($surveyId, $questionIds)
             ->leftJoin('users as u', 'u.id', '=', 'r.user_id')
             ->whereNotNull('a.option_id')
             ->whereNull('a.row_id')
-            ->select(['a.question_id', 'a.option_id', 'u.name as user_name', 'r.guest_name'])
+            ->select(['a.question_id', 'a.option_id', ...self::NAME_COLUMNS])
             ->get();
 
         $voters = [];
         foreach ($rows as $row) {
-            $name = $row->user_name ?? $row->guest_name;
-            if (is_string($name) && $name !== '') {
+            $name = $this->nameOf($row, $names);
+            if ($name !== null) {
                 $voters[$this->string($row->question_id)][$this->string($row->option_id)][] = $name;
             }
         }
 
         foreach ($voters as &$byOption) {
-            foreach ($byOption as &$names) {
-                sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+            foreach ($byOption as &$people) {
+                sort($people, SORT_NATURAL | SORT_FLAG_CASE);
             }
         }
 
         return $voters;
     }
 
-    public function cellVoters(SurveyId $surveyId, array $questionIds): array
+    public function cellVoters(SurveyId $surveyId, array $questionIds, VoterNames $names): array
     {
         $rows = $this->answers($surveyId, $questionIds)
             ->leftJoin('users as u', 'u.id', '=', 'r.user_id')
             ->whereNotNull('a.option_id')
             ->whereNotNull('a.row_id')
-            ->select(['a.question_id', 'a.row_id', 'a.option_id', 'u.name as user_name', 'r.guest_name'])
+            ->select(['a.question_id', 'a.row_id', 'a.option_id', ...self::NAME_COLUMNS])
             ->get();
 
         $voters = [];
         foreach ($rows as $row) {
-            $name = $row->user_name ?? $row->guest_name;
-            if (is_string($name) && $name !== '') {
+            $name = $this->nameOf($row, $names);
+            if ($name !== null) {
                 $voters[$this->string($row->question_id)][$this->string($row->row_id)][$this->string($row->option_id)][] = $name;
             }
         }
 
         foreach ($voters as &$byRow) {
             foreach ($byRow as &$byColumn) {
-                foreach ($byColumn as &$names) {
-                    sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+                foreach ($byColumn as &$people) {
+                    sort($people, SORT_NATURAL | SORT_FLAG_CASE);
                 }
             }
         }
@@ -262,6 +266,25 @@ final class EloquentSurveyResultsQuery implements SurveyResultsQueryInterface
         $row = SurveyAnswerFileModel::query()->find($fileId);
 
         return $row instanceof SurveyAnswerFileModel ? $this->storedFile($row) : null;
+    }
+
+    /**
+     * An anonymized account has no public name: the site put a stand-in where its name was.
+     */
+    private function nameOf(object $row, VoterNames $names): ?string
+    {
+        $account = $row->user_name ?? null;
+        $publicName = $row->public_name ?? null;
+        $guest = $row->guest_name ?? null;
+
+        $name = match (true) {
+            ! is_string($account) => is_string($guest) ? $guest : '',
+            $names === VoterNames::AccountName, ($row->anonymized_at ?? null) !== null => $account,
+            ! is_string($publicName) || PublicName::isMissing($publicName) => (string) __('surveys::messages.results.no_public_name'),
+            default => trim($publicName),
+        };
+
+        return $name === '' ? null : $name;
     }
 
     private function storedFile(SurveyAnswerFileModel $row): StoredAnswerFile

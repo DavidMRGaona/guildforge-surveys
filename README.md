@@ -109,6 +109,8 @@ Una encuesta anónima guarda sus respuestas sin ningún vínculo con la persona:
 
 Sus resultados se muestran al cerrarla (o antes, si tiene los resultados en directo, que debilitan el anonimato) y solo con un mínimo de respuestas, que se aplica también a cada pregunta, al texto libre y a la exportación. El mínimo solo cuenta las respuestas con participación (cuentas, invitados y direcciones verificadas): las del enlace público abierto salen en los resultados, pero no ayudan a alcanzarlo, porque alguien podría enviar respuestas de relleno y deducir otra restándolas. La exportación de una encuesta anónima no lleva ni persona ni fecha. Nunca se muestra quién ha respondido.
 
+**Nombres en los resultados.** En una encuesta con nombre, quien responde ve el nombre público de los demás, nunca el de su cuenta (`VoterNames::PublicName`). Una cuenta sin nombre público sale como "Participante sin nombre público", y el recuento no cambia. Quien organiza o gestiona la encuesta ve el nombre de la cuenta (`VoterNames::AccountName`), también en la clasificación de los cuestionarios y en la exportación.
+
 La garantía es frente a quien usa la aplicación, panel incluido; quien tenga acceso directo a la base de datos queda fuera.
 
 ## Datos personales

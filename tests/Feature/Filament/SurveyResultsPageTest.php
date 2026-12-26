@@ -94,7 +94,7 @@ final class SurveyResultsPageTest extends ModuleTestCase
             ->assertOk()
             ->assertSee(__('surveys::filament.results.quiz.title'))
             ->assertSee(__('surveys::filament.results.quiz.mean', ['mean' => Number::format(2.5, maxPrecision: 2, locale: 'es'), 'max' => 5]))
-            ->assertSeeInOrder(['Persona A', '5', 'Persona B', '0'])
+            ->assertSeeInOrder(['Cuenta A', '5', 'Cuenta B', '0'])
             ->assertSee(__('surveys::filament.results.quiz.correct_rate', ['rate' => '50', 'correct' => 1, 'answered' => 2]))
             ->assertSee(trans_choice('surveys::filament.results.quiz.correct_answer', 2, ['answers' => 'Azul y Rojo']));
     }

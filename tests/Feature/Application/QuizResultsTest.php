@@ -49,7 +49,7 @@ final class QuizResultsTest extends ModuleTestCase
         $this->assertFalse($quiz->belowMinimum);
         $this->assertSame([[0, 1], [2, 1], [5, 1]], array_map(static fn (QuizScoreCountDTO $count): array => [$count->points, $count->responses], $quiz->distribution));
         $this->assertSame(
-            [['Persona A', 5, 1], ['Persona B', 2, 2], ['Persona C', 0, 3]],
+            [['Cuenta A', 5, 1], ['Cuenta B', 2, 2], ['Cuenta C', 0, 3]],
             array_map(static fn (QuizStandingDTO $standing): array => [$standing->name, $standing->points, $standing->rank], $quiz->leaderboard ?? []),
         );
     }
@@ -76,7 +76,7 @@ final class QuizResultsTest extends ModuleTestCase
         $leaderboard = $this->quiz($this->results->forOrganizer($id))->leaderboard ?? [];
 
         $this->assertSame(
-            [['Persona A', 5, 1], ['Persona C', 5, 1], ['Persona B', 0, 3]],
+            [['Cuenta A', 5, 1], ['Cuenta C', 5, 1], ['Cuenta B', 0, 3]],
             array_map(static fn (QuizStandingDTO $standing): array => [$standing->name, $standing->points, $standing->rank], $leaderboard),
         );
     }
