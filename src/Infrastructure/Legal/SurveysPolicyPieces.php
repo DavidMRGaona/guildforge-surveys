@@ -29,7 +29,7 @@ final class SurveysPolicyPieces extends AbstractPrivacyPolicyPieces
                 legalBasis: 'Su consentimiento (art. 6.1.a RGPD), que puede retirar cuando quiera. Las invitaciones por correo a quien no tiene cuenta se envían por el interés legítimo de la asociación en consultar a su comunidad (art. 6.1.f RGPD).',
                 legalBases: [PersonalDataLegalBasis::Consent, PersonalDataLegalBasis::LegitimateInterests],
                 mandatory: 'No. Si no responde, no pasa nada. En las encuestas anónimas el sitio apunta que ha respondido, sin relacionarlo con sus respuestas.',
-                retention: 'La indicada en el apartado {{apartado_plazos}}. Al anonimizar sus datos, en las encuestas con nombre se borran los textos que escribió y los archivos que subió, y lo que eligió sigue contando en los resultados sin su nombre. Si la encuesta no tiene fecha de cierre, se considera terminada para cada persona invitada un año después de su última respuesta o del último correo que se le envió. Si pide el borrado con la encuesta abierta, puede quedar una huella de su correo para que no responda dos veces, hasta que la encuesta se cierra o, si no se cierra, hasta que termina y pasa el plazo. Las respuestas de las encuestas anónimas no se pueden relacionar con nadie, así que no se incluyen en la copia de sus datos ni se pueden borrar a petición suya. Se quedan, con sus archivos, hasta que se elimina la encuesta.',
+                retention: 'La indicada en el apartado {{apartado_plazos}}. Al anonimizar sus datos, en las encuestas con nombre se borran los textos que escribió y los archivos que subió, y lo que eligió sigue contando en los resultados sin su nombre. Si la encuesta no tiene fecha de cierre, se considera terminada para cada persona invitada un año después de su última respuesta o del último correo que se le envió. Si pide el borrado con la encuesta abierta, puede quedar una huella de su correo para que no responda dos veces, hasta que la encuesta se cierra o, si no se cierra, hasta que termina y pasa el plazo. Las respuestas de las encuestas anónimas no se pueden relacionar con nadie, salvo que usted escriba o suba algo que diga quién es. El sitio no sabe de quién es cada una, así que no se incluyen en la copia de sus datos ni se pueden borrar a petición suya. Al eliminar una encuesta, anónima o con nombre, se borran también sus respuestas y sus archivos.',
                 order: 10,
             ),
             new PolicyUseDTO(
@@ -49,7 +49,7 @@ final class SurveysPolicyPieces extends AbstractPrivacyPolicyPieces
     {
         return [
             new PolicyLineDTO('Quienes organizan la actividad o gestionan las encuestas, que en las encuestas con nombre pueden ver qué respondió. En las anónimas, el sitio no guarda quién respondió qué.', order: 1),
-            new PolicyLineDTO('Las demás personas a las que va dirigida una encuesta con nombre, que pueden ver qué votó o qué fechas le van bien, si la encuesta enseña sus resultados.', order: 2),
+            new PolicyLineDTO('Las demás personas a las que va dirigida una encuesta con nombre, que pueden ver, con su nombre público, qué votó o qué fechas le van bien, si la encuesta enseña sus resultados.', order: 2),
         ];
     }
 

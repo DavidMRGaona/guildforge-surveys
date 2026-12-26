@@ -60,7 +60,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
     {
         $said = $this->policyPieces()->uses[0]->retention;
         $this->assertStringContainsString('en las encuestas con nombre se borran los textos que escribió y los archivos que subió, y lo que eligió sigue contando en los resultados sin su nombre.', $said);
-        $this->assertStringContainsString('Se quedan, con sus archivos, hasta que se elimina la encuesta.', $said);
+        $this->assertStringContainsString('El sitio no sabe de quién es cada una, así que no se incluyen en la copia de sus datos ni se pueden borrar a petición suya.', $said);
 
         $user = UserModel::factory()->create();
         foreach ([false, true] as $anonymous) {
