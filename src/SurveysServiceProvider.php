@@ -9,6 +9,7 @@ use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\AnnouncedContent\Contracts\AnnouncedContentSourceInterface;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
+use App\Application\Legal\Contracts\PrivacyPolicyPiecesInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\Contracts\MailSubjectTitleSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
@@ -73,6 +74,7 @@ use Modules\Surveys\Infrastructure\Files\DiskAnswerFileStore;
 use Modules\Surveys\Infrastructure\Files\ForgetsNoticesWithSurvey;
 use Modules\Surveys\Infrastructure\Knowledge\HasTrendsCapability;
 use Modules\Surveys\Infrastructure\Knowledge\OrganizesSurveysCapability;
+use Modules\Surveys\Infrastructure\Legal\SurveysPolicyPieces;
 use Modules\Surveys\Infrastructure\Mail\SurveyMailSubjectTitleSource;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
@@ -616,6 +618,16 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerPersonalDataSources(): array
     {
         return [ParticipationPersonalDataSource::class, OrganizationPersonalDataSource::class];
+    }
+
+    /**
+     * What the privacy policy says about the module (core >= 3.128, core#1278).
+     *
+     * @return array<class-string<PrivacyPolicyPiecesInterface>>
+     */
+    public function registerPrivacyPolicyPieces(): array
+    {
+        return [SurveysPolicyPieces::class];
     }
 
     /**
