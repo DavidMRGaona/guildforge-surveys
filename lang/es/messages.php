@@ -201,6 +201,10 @@ return [
         'closing_summary_fixed' => 'Si se envía el resumen al cerrar ya no se puede cambiar: la encuesta está cerrada.',
     ],
 
+    // Among the names of who voted, for an account that has no public name
+    'results' => [
+        'no_public_name' => 'Participante sin nombre público',
+    ],
     'response' => [
         'title' => 'Encuesta',
         'already_answered' => 'Ya has respondido esta encuesta.',

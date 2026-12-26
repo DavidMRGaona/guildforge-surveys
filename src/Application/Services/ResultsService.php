@@ -19,6 +19,7 @@ use Modules\Surveys\Application\DTOs\Results\RankingResultDTO;
 use Modules\Surveys\Application\DTOs\Results\ResultBucketDTO;
 use Modules\Surveys\Application\DTOs\Results\SurveyResultsDTO;
 use Modules\Surveys\Application\DTOs\StoredAnswerFile;
+use Modules\Surveys\Application\Enums\VoterNames;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Enums\AvailabilityAnswer;
 use Modules\Surveys\Domain\Enums\QuestionType;
@@ -87,7 +88,7 @@ final readonly class ResultsService
 
     /**
      * What the people who answer may see: only when the survey shares its results, never hidden
-     * questions or free text, and names only on named polls and availability surveys.
+     * questions or free text, and names (the public ones) only on named polls and availability surveys.
      */
     public function forRespondents(SurveyId $id, ?DateTimeImmutable $now = null): SurveyResultsDTO
     {
@@ -167,9 +168,10 @@ final readonly class ResultsService
         $texts = $forRespondents ? [] : $this->query->texts($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type->isFreeText() || $type->allowsOther()));
         // Only a named survey knows whose a text or a file was
         $removed = $forRespondents || $survey->isAnonymous() ? [] : $this->query->removedCounts($id, $ids);
-        $voters = ! $survey->isAnonymous() && $survey->kind() === SurveyKind::Poll ? $this->query->voters($id, $optionIds) : [];
+        $names = $forRespondents ? VoterNames::PublicName : VoterNames::AccountName;
+        $voters = ! $survey->isAnonymous() && $survey->kind() === SurveyKind::Poll ? $this->query->voters($id, $optionIds, $names) : [];
         // Who can make each slot is the point of a named availability survey
-        $cellVoters = $survey->isAnonymous() ? [] : $this->query->cellVoters($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type === QuestionType::Availability));
+        $cellVoters = $survey->isAnonymous() ? [] : $this->query->cellVoters($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type === QuestionType::Availability), $names);
 
         // An optional question one person answered would give that answer away: the minimum
         // applies to each question of an anonymous survey too, counting verified answers only

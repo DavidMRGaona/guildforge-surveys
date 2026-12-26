@@ -64,7 +64,7 @@ final class SurveyExportTest extends ModuleTestCase
             $table->headers,
         );
         $this->assertCount(2, $rows);
-        $first = $this->rowOf($rows, 'Persona A');
+        $first = $this->rowOf($rows, 'Cuenta A');
         $this->assertSame(__('surveys::messages.export.other', ['text' => 'Otra cosa']), $first[4]);
         $this->assertSame('Uno; Dos', $first[5]);
         $this->assertSame(4, $first[7]);
@@ -91,7 +91,7 @@ final class SurveyExportTest extends ModuleTestCase
             '¿Qué día os viene bien?: viernes, 11 de diciembre de 2026, de 17:00 a 21:00',
             '¿Qué día os viene bien?: sábado, 12 de diciembre de 2026, a las 11:00',
         ], $table->headers);
-        $this->assertSame(['Sí', 'Si hace falta', 'No'], array_slice($this->rowOf($this->rows($table), 'Persona A'), 2));
+        $this->assertSame(['Sí', 'Si hace falta', 'No'], array_slice($this->rowOf($this->rows($table), 'Cuenta A'), 2));
     }
 
     public function test_a_question_someone_did_not_reach_says_so(): void
@@ -106,8 +106,8 @@ final class SurveyExportTest extends ModuleTestCase
         $rows = $this->rows($this->app->make(SurveyExportTable::class)->build($id));
 
         // The finale is the fourth column, after date, person and the first question
-        $this->assertSame(__('surveys::messages.export.not_reached'), $this->rowOf($rows, 'Persona A')[3]);
-        $this->assertNull($this->rowOf($rows, 'Persona B')[3]);
+        $this->assertSame(__('surveys::messages.export.not_reached'), $this->rowOf($rows, 'Cuenta A')[3]);
+        $this->assertNull($this->rowOf($rows, 'Cuenta B')[3]);
     }
 
     public function test_a_withheld_jumping_question_leaves_no_trace_of_the_way_taken(): void
@@ -178,8 +178,8 @@ final class SurveyExportTest extends ModuleTestCase
         $rows = $this->rows($table);
 
         $this->assertSame(__('surveys::messages.export.score', ['max' => 5]), array_last($table->headers));
-        $this->assertSame(5, $this->rowOf($rows, 'Persona A')[5]);
-        $this->assertSame(2, $this->rowOf($rows, 'Persona B')[5]);
+        $this->assertSame(5, $this->rowOf($rows, 'Cuenta A')[5]);
+        $this->assertSame(2, $this->rowOf($rows, 'Cuenta B')[5]);
     }
 
     public function test_an_anonymous_quiz_leaves_the_score_out_while_a_scored_question_is_withheld(): void
