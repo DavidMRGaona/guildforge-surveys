@@ -12,7 +12,7 @@ Al empezar una encuesta, arriba verás si es una **Encuesta anónima** o una **E
 
 ## Encuesta con nombre
 
-Tus respuestas se guardan con tu nombre. Quien gestiona la encuesta puede ver qué respondiste, y en las votaciones aparece quién eligió cada opción. Las demás personas que reciben la encuesta solo ven tu nombre público. Sirve, por ejemplo, para cuadrar una fecha y saber quién puede cada día.
+Tus respuestas se guardan con tu nombre. Quien gestiona la encuesta puede ver qué respondiste, y en las votaciones aparece quién eligió cada opción. Las demás personas que reciben la encuesta solo ven tu nombre público o, si no tienes cuenta, el nombre que diste al inscribirte. Sirve, por ejemplo, para cuadrar una fecha y saber quién puede cada día.
 
 Si se anonimiza tu cuenta, lo que elegiste sigue contando en los resultados sin tu nombre, y se borran los textos y archivos que enviaste.
 
