@@ -2,7 +2,7 @@
 
 Encuestas para la plataforma GuildForge: formularios al estilo de un formulario web, sondeos rápidos de una pregunta y encuestas al terminar una mesa, una campaña, un torneo o un evento.
 
-Requiere el core de GuildForge `^3.127.0`.
+Requiere el core de GuildForge `^3.128.0`.
 
 ## Qué hace
 
@@ -130,6 +130,10 @@ El módulo ofrece sus datos con el contrato del core (`registerPersonalDataSourc
 - **Archivos**: se borran del disco privado después del commit. Si falla, los recoge `surveys:prune-files`.
 - **Bloqueo**: el borrado retiene de una vez y por orden de id las encuestas de la persona, para las dos fuentes (`SurveyLocks`). Todo lo que guarda una encuesta o sus destinatarios retiene su fila (`findForUpdate()`) y lee después. Nunca guardes una encuesta leída con `find()` o `findOrFail()`: devolvería lo que se borró entre medias. `ErasureRacesTest` cubre cada caso.
 - **`surveys:anonymize-guests`** (04:50) anonimiza a los invitados al pasar el plazo de **Privacidad** del core, leído en cada pasada. Desactivado, no toca a ningún invitado. Ilegible, no toca nada. Cuenta desde el cierre, o desde la fecha de cierre si la encuesta se quedó en revisión. Sin fecha de cierre, cada invitado tiene un año desde el último correo o su respuesta, y después el plazo. Una respuesta ya anonimizada que conserve algún dato se vuelve a limpiar.
+
+### Política de privacidad
+
+Lo que la política de privacidad del sitio dice de las encuestas está en `src/Infrastructure/Legal/SurveysPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
 
 ## Actividad para otros módulos
 
