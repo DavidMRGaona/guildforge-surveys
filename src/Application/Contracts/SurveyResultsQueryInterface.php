@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Surveys\Application\Contracts;
 
 use Modules\Surveys\Application\DTOs\StoredAnswerFile;
+use Modules\Surveys\Application\Enums\VoterNames;
 use Modules\Surveys\Domain\ValueObjects\Submission\AnswerValue;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 
@@ -75,13 +76,14 @@ interface SurveyResultsQueryInterface
     public function texts(SurveyId $surveyId, array $questionIds): array;
 
     /**
-     * Who chose each option, by name: the account's current name or the guest's. Only meaningful
-     * on named surveys, where responses keep the person.
+     * Who chose each option, by name: the account's current one, public or not as asked, or the
+     * guest's. Only meaningful on named surveys, where responses keep the person. An account without
+     * a public name is still counted, under a text that says so.
      *
      * @param  list<string>  $questionIds
      * @return array<string, array<string, list<string>>> question id => option id => names, sorted
      */
-    public function voters(SurveyId $surveyId, array $questionIds): array;
+    public function voters(SurveyId $surveyId, array $questionIds, VoterNames $names): array;
 
     /**
      * Who chose each column of each row (a grid, or the answer to each slot of an availability
@@ -90,13 +92,13 @@ interface SurveyResultsQueryInterface
      * @param  list<string>  $questionIds
      * @return array<string, array<string, array<string, list<string>>>> question id => row id => column id => names, sorted
      */
-    public function cellVoters(SurveyId $surveyId, array $questionIds): array;
+    public function cellVoters(SurveyId $surveyId, array $questionIds, VoterNames $names): array;
 
     /**
      * Every response with its values for the given questions (none when it left them all
      * unanswered): what SectionNavigator needs to know the sections each response reached, and
      * what a quiz is scored from. The name (the account's current one or the guest's) is only
-     * there on named surveys.
+     * there on named surveys, and only for whoever organizes or manages them: never the public name.
      *
      * @param  list<string>  $questionIds
      * @return list<array{verified: bool, name: ?string, values: list<AnswerValue>}>

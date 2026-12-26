@@ -279,6 +279,12 @@ final class ResultsServiceTest extends ModuleTestCase
         $this->assertSame(['Persona A', 'Persona B'], $buckets[0]->voters);
         $this->assertSame(['Invitada de ejemplo'], $buckets[1]->voters);
 
+        // Whoever organizes or manages reads the account names (surveys#207)
+        foreach ([$this->results->forOrganizer($named), $this->results->forPanel($named)] as $results) {
+            $buckets = $this->question($results, 'q-1')->buckets;
+            $this->assertSame([['Cuenta A', 'Cuenta B'], ['Invitada de ejemplo']], [$buckets[0]->voters, $buckets[1]->voters]);
+        }
+
         [$anonymous] = $this->openPoll(anonymous: true);
         foreach ([0, 1, 2] as $index) {
             $submissions->submit($anonymous, Respondent::account($this->people[$index]->id), ['q-1' => 'o-1']);

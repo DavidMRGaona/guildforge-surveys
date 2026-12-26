@@ -20,6 +20,7 @@ use Modules\Surveys\Application\Contracts\AnswerFileStoreInterface;
 use Modules\Surveys\Application\Contracts\SurveyNotifierInterface;
 use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\DTOs\Respondent;
+use Modules\Surveys\Application\Enums\VoterNames;
 use Modules\Surveys\Application\Services\PublicLinkAccessService;
 use Modules\Surveys\Application\Services\ResultsService;
 use Modules\Surveys\Application\Services\SubmissionService;
@@ -491,7 +492,7 @@ final class ParticipationPersonalDataSourceTest extends PersonalDataSourceTestCa
         [$id, $opened] = $this->openTo([], [], verifiedLink: true);
         $this->app->make(PublicLinkAccessService::class)->requestLink($id, (string) $opened->publicToken, 'ana@example.test');
         $this->respond($id, Respondent::guest((string) $this->recipient($id)->token), ['q-day' => 'o-1']);
-        $names = fn (): array => $this->app->make(SurveyResultsQueryInterface::class)->voters($id, ['q-day']);
+        $names = fn (): array => $this->app->make(SurveyResultsQueryInterface::class)->voters($id, ['q-day'], VoterNames::PublicName);
         $this->assertSame([], $names());
 
         $this->erase(PersonalDataSubject::forEmail('ana@example.test'));

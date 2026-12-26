@@ -201,6 +201,10 @@ return [
         'closing_summary_fixed' => 'Whether the summary is sent on closing can no longer be changed: the survey is closed.',
     ],
 
+    // Among the names of who voted, for an account that has no public name
+    'results' => [
+        'no_public_name' => 'Participant without a public name',
+    ],
     'response' => [
         'title' => 'Survey',
         'already_answered' => 'You have already answered this survey.',
