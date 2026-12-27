@@ -18,6 +18,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PeriodTotals\Contracts\PeriodTotalsSourceInterface;
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Surveys\Contracts\SubjectEndSurveyChoiceInterface;
@@ -76,6 +77,7 @@ use Modules\Surveys\Infrastructure\Knowledge\HasTrendsCapability;
 use Modules\Surveys\Infrastructure\Knowledge\OrganizesSurveysCapability;
 use Modules\Surveys\Infrastructure\Legal\SurveysPolicyPieces;
 use Modules\Surveys\Infrastructure\Mail\SurveyMailSubjectTitleSource;
+use Modules\Surveys\Infrastructure\PeriodTotals\SurveysPeriodTotalsSource;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyResponseModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
@@ -597,6 +599,17 @@ final class SurveysServiceProvider extends ModuleServiceProvider
     public function registerActivitySources(): array
     {
         return [ResponseActivitySource::class];
+    }
+
+    /**
+     * How many surveys were answered in a period and how many responses came in, for reports
+     * (core >= 3.131, core#1333): only figures, so everything that was sent and answered counts.
+     *
+     * @return list<class-string<PeriodTotalsSourceInterface>>
+     */
+    public function registerPeriodTotalsSources(): array
+    {
+        return [SurveysPeriodTotalsSource::class];
     }
 
     /**

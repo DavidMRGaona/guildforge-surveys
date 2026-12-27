@@ -2,7 +2,7 @@
 
 Encuestas para la plataforma GuildForge: formularios al estilo de un formulario web, sondeos rápidos de una pregunta y encuestas al terminar una mesa, una campaña, un torneo o un evento.
 
-Requiere el core de GuildForge `^3.128.0`.
+Requiere el core de GuildForge `^3.131.0`.
 
 ## Qué hace
 
@@ -153,6 +153,25 @@ Los tres tipos de encuesta (formulario, sondeo y disponibilidad) cuentan igual. 
 **El público no cambia con respuestas.** Una encuesta que ya tiene respuestas no puede cambiar de público (`Survey::changeAudience()` lo rechaza), ni siquiera si volvió a borrador tras rechazarla en revisión. Así las respuestas dadas a un público nunca pasan a leerse como las de otro.
 
 **Cuándo se publica** (`ActivityRecorded`, siempre con el id de la respuesta, sin datos): al responder, al retirar una respuesta, cuando la encuesta empieza o deja de contar (pasa a revisión o se aprueba, se vuelve anónima, cambia de público, vuelve a borrador), al borrarla (sus respuestas se van con ella por la clave foránea, sin eventos de modelo: se piden antes y se publican cuando ya no están) y al eliminar o anonimizar una cuenta. Las encuestas muy grandes se publican en lotes de 500 por trabajo en cola, que se encola al confirmarse el cambio; si la cola no responde, se registra y el guardado no falla. Mover una respuesta de encuesta o de cuenta solo se publica si contaba antes o cuenta ahora. Desactivar una cuenta no publica nada: sus respuestas siguen contando. Un fallo al publicar nunca cuesta la respuesta: se registra por su clase y el consumidor lo corrige al recalcular con `history()`, que recorre todas las respuestas que cuentan en páginas de hasta 500, con cursor opaco. Los cambios hechos con el constructor de consultas no lanzan eventos; el módulo no hace ninguno sobre estas tablas.
+
+## Totales para informes
+
+El módulo ofrece al contrato de totales de un periodo del core (core#1333, `docs/modules/period-totals.md`) la fuente `surveys.activity`, con la que, por ejemplo, la memoria de actividades cuenta la vida interna del ejercicio. Da dos cifras y nada más: ningún id, nombre, fecha ni título.
+
+| Clave | Nombre | Qué cuenta |
+|---|---|---|
+| `answered_surveys` | Encuestas con respuestas | Las encuestas que recibieron alguna respuesta en el periodo, una vez cada una. Una encuesta respondida en dos años cuenta en los dos |
+| `responses` | Respuestas recibidas | Las respuestas que llegaron en el periodo |
+
+**Qué cuenta.** Todo lo que de verdad se envió y se respondió, a diferencia de la actividad para otros módulos, porque una cifra no dice nada de nadie: encuestas anónimas y con nombre, de los tres tipos, dirigidas a cualquier público, y respuestas de cuentas, de invitados, del enlace público (en el modo "Abierto", todas las que envíe una misma persona) y de cuentas anonimizadas o eliminadas.
+
+**Qué no cuenta.** Lo que nunca salió: los borradores y las encuestas que esperan su primera aprobación. Las vistas previas no guardan nada, y no hay respuestas de prueba ni respuestas que esperen revisión.
+
+**Se mira si la encuesta llegó a enviarse (`opens_at`), no su estado.** Una encuesta abierta que se cambia vuelve a revisión, y a borrador si se rechaza, con las respuestas que ya tenía. Siguen contando: se dieron de verdad.
+
+**Los días.** Una respuesta solo guarda el día en que se envió, en la zona horaria que ve la gente. Ese día se compara con los días del periodo, nunca con sus instantes.
+
+**Las cifras de un periodo antiguo solo bajan si alguien borra una encuesta.** Sus respuestas se van con ella. El módulo no borra encuestas ni respuestas pasado un tiempo, y anonimizar a una cuenta o a un invitado conserva sus respuestas.
 
 ## Analítica de uso
 

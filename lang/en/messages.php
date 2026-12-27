@@ -275,6 +275,12 @@ return [
         'response_label' => 'Surveys answered',
     ],
 
+    'period_totals' => [
+        'label' => 'Surveys',
+        'answered_surveys' => 'Surveys with responses',
+        'responses' => 'Responses received',
+    ],
+
     'search' => [
         'label' => 'Surveys',
         'item' => 'Survey',
