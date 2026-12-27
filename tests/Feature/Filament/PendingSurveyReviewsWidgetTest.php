@@ -15,6 +15,7 @@ use Modules\Surveys\Application\Services\SurveyLifecycleService;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
 use Modules\Surveys\Domain\Enums\SurveyKind;
+use Modules\Surveys\Domain\Enums\SurveyStatus;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Repositories\SurveyTemplateRepositoryInterface;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
@@ -96,6 +97,31 @@ final class PendingSurveyReviewsWidgetTest extends ModuleTestCase
             ->assertSee('Valoración de ejemplo')
             ->assertSee('Partida de ejemplo')
             ->assertSee('Persona organizadora');
+    }
+
+    public function test_the_last_one_reviewed_while_it_is_open_leaves_it_empty(): void
+    {
+        $survey = $this->pending('Valoración de ejemplo');
+        $this->actingAs($this->userWith(['admin.access', 'surveys:surveys.moderate']));
+        $widget = Livewire::test(PendingSurveyReviewsWidget::class)->assertCountTableRecords(1);
+
+        SurveyModel::query()->whereKey($survey->id()->value)->update(['status' => SurveyStatus::Open->value]);
+
+        $widget->call('$refresh')->assertOk()->assertCountTableRecords(0)->assertSee('No queda ninguna encuesta por revisar');
+        // And the dashboard, once loaded again, leaves it out
+        $this->assertFalse(PendingSurveyReviewsWidget::canView());
+    }
+
+    public function test_whoever_loses_the_permission_gets_nothing_more_of_it(): void
+    {
+        $this->pending('Valoración de ejemplo');
+        $this->actingAs($this->userWith(['admin.access', 'surveys:surveys.moderate']));
+        $widget = Livewire::test(PendingSurveyReviewsWidget::class)->assertOk();
+
+        $this->actingAs($this->userWith(['admin.access', 'surveys:surveys.manage']));
+
+        $widget->call('$refresh')->assertForbidden();
+        Livewire::test(PendingSurveyReviewsWidget::class)->assertForbidden();
     }
 
     private function pending(string $title): Survey

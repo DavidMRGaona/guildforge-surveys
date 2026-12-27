@@ -393,6 +393,7 @@ return [
     'widgets' => [
         'pending_reviews' => [
             'title' => 'Encuestas pendientes de revisión',
+            'empty' => 'No queda ninguna encuesta por revisar',
             'subject' => 'Sobre',
             'sent_by' => 'Enviada por',
             'sent_at' => 'Enviada el',
