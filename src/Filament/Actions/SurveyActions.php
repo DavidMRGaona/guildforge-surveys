@@ -37,6 +37,7 @@ use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Modules\Surveys\Filament\Resources\SurveyResource;
 use Modules\Surveys\Filament\Resources\SurveyTemplateResource;
 use Modules\Surveys\Filament\Support\SubjectCopyTargets;
+use Modules\Surveys\Filament\Support\SurveyStateHint;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyTemplateModel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -80,8 +81,18 @@ final class SurveyActions
             ->icon('heroicon-o-play')
             ->color('primary')
             ->requiresConfirmation()
-            ->modalDescription(__('surveys::filament.actions.open_description'))
-            ->visible(static fn (SurveyModel $record): bool => $record->status === SurveyStatus::Draft->value)
+            // Prepared for its subject's end: opening it now sends it before, and nothing goes out then
+            ->modalDescription(static fn (SurveyModel $record): string => SurveyStateHint::isAwaitingEnd($record)
+                ? __('surveys::filament.actions.open_before_end_description')
+                : __('surveys::filament.actions.open_description'))
+            ->schema(static fn (SurveyModel $record): array => SurveyStateHint::isAwaitingEnd($record) ? [
+                Checkbox::make('confirmation')
+                    ->label(__('surveys::filament.actions.open_before_end_confirmation'))
+                    ->accepted()
+                    ->required(),
+            ] : [])
+            // A dismissed one is taken back first: its organizers do not see it
+            ->visible(static fn (SurveyModel $record): bool => $record->status === SurveyStatus::Draft->value && ! SurveyStateHint::isDismissed($record))
             ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('update', $record) === true)
             ->action(static function (SurveyModel $record): void {
                 self::run(static fn () => app(SurveyLifecycleService::class)->open(SurveyId::fromString($record->id)), 'open');
@@ -101,6 +112,53 @@ final class SurveyActions
             ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('update', $record) === true)
             ->action(static function (SurveyModel $record): void {
                 self::run(static fn () => app(SurveyLifecycleService::class)->close(SurveyId::fromString($record->id)), 'close');
+                $record->refresh();
+            });
+    }
+
+    /**
+     * Nobody receives the survey and its organizers no longer see it; it can be taken back.
+     */
+    public static function dismiss(): Action
+    {
+        return Action::make('dismiss')
+            ->label(__('surveys::filament.actions.dismiss'))
+            ->icon('heroicon-o-no-symbol')
+            ->color('gray')
+            ->requiresConfirmation()
+            ->modalDescription(__('surveys::filament.actions.dismiss_description'))
+            ->visible(static fn (SurveyModel $record): bool => $record->subject_type !== null
+                && $record->status === SurveyStatus::Draft->value
+                && $record->opens_at === null
+                && $record->dismissed_at === null)
+            ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('update', $record) === true)
+            ->action(static function (SurveyModel $record): void {
+                self::run(static fn () => app(SurveyLifecycleService::class)->dismiss(SurveyId::fromString($record->id)), 'dismiss');
+                $record->refresh();
+            });
+    }
+
+    /**
+     * Takes a dismissed survey back, unless what it is about was cancelled.
+     */
+    public static function takeBack(): Action
+    {
+        return Action::make('take_back')
+            ->label(__('surveys::filament.actions.take_back'))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color('gray')
+            ->requiresConfirmation()
+            ->modalDescription(static fn (SurveyModel $record): string => $record->subject_end_key !== null && $record->subject_ended_at === null
+                ? __('surveys::filament.actions.take_back_awaiting_description')
+                : __('surveys::filament.actions.take_back_description'))
+            ->visible(static fn (SurveyModel $record): bool => $record->status === SurveyStatus::Draft->value && SurveyStateHint::isDismissed($record))
+            ->authorize(static fn (SurveyModel $record): bool => auth()->user()?->can('update', $record) === true)
+            ->action(static function (SurveyModel $record): void {
+                try {
+                    self::run(static fn () => app(SurveyLifecycleService::class)->takeBack(SurveyId::fromString($record->id)), 'take_back');
+                } catch (SubjectCancelledException) {
+                    Notification::make()->danger()->title(__('surveys::filament.actions.take_back_cancelled'))->send();
+                }
                 $record->refresh();
             });
     }

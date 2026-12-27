@@ -52,6 +52,16 @@ final class SurveyFormData
     /**
      * @param  array<string, mixed>  $data
      */
+    public static function sendDelayHours(array $data): ?int
+    {
+        $value = $data['send_delay_hours'] ?? null;
+
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public static function durationDays(array $data): ?int
     {
         $value = $data['duration_days'] ?? null;

@@ -7,6 +7,7 @@ namespace Modules\Surveys\Tests\Feature\Filament;
 use App\Filament\Actions\RowDetailsAction;
 use Filament\Actions\ActionGroup;
 use Filament\Support\Enums\Alignment;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -62,6 +63,17 @@ final class PanelTablesFitTest extends ModuleTestCase
 
         $this->assertCount(1, $actions);
         $this->assertInstanceOf(ActionGroup::class, $actions[0]);
+    }
+
+    public function test_the_texts_a_person_wrote_wrap(): void
+    {
+        $columns = $this->tableOf(ListSurveys::class)->getColumns();
+
+        foreach (['subject', 'status'] as $name) {
+            $column = $columns[$name];
+            $this->assertInstanceOf(TextColumn::class, $column);
+            $this->assertTrue($column->canWrap());
+        }
     }
 
     public function test_the_review_widget_groups_row_details_with_its_review_link(): void

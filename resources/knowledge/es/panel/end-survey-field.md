@@ -5,7 +5,7 @@ summary: Elige, en el formulario de cada mesa, campaña, torneo o evento, qué e
 category: content
 audience: panel
 order: 72
-keywords: [encuesta al terminar, mesa, partida, campaña, sesión, torneo, evento, jornada, al acabar, después de la partida, valoración, formulario, plantilla del tipo, sistema de juego, encuesta propia, ninguna, editar la encuesta]
+keywords: [encuesta al terminar, mesa, partida, campaña, sesión, torneo, evento, jornada, al acabar, después de la partida, valoración, formulario, plantilla del tipo, sistema de juego, encuesta propia, ninguna, editar la encuesta, enviarla sola, horas tras terminar, programar]
 related: [surveys.panel.settings, surveys.panel.templates, surveys.panel.overview]
 conditions:
   modules: [surveys]
@@ -22,6 +22,16 @@ En el formulario de la actividad en el panel, al crearla o al editarla: en la me
 - **Otra plantilla**: cualquiera de las plantillas de formulario. Primero salen las pensadas para ese tipo de actividad.
 - **Una encuesta propia**: se prepara al guardar a partir de la plantilla que elijas en **Partir de**, y la cambias con **Editar la encuesta** antes de que salga. Al editar la actividad también puedes elegir sus borradores.
 - **Ninguna**: no sale ninguna encuesta.
+
+## Cuándo se envía
+
+Los **Ajustes de encuestas** dicen, para cada tipo de actividad, si la encuesta sale sola o si se avisa a quien la organiza. Para cambiarlo en una encuesta concreta:
+
+1. Abre la encuesta con **Editar la encuesta**, o desde **Comunicación** → **Encuestas**.
+2. En **Al terminar**, activa **Enviarla sola al terminar** y escribe las **Horas tras terminar**. Con 0 sale en cuanto termina la actividad. Si no lo activas, al terminar se avisa a quien la organiza para que la envíe con un clic.
+3. Pulsa **Guardar cambios**.
+
+El apartado **Al terminar** sale mientras la encuesta espera a que acabe su actividad. Con una plantilla elegida y la encuesta sin preparar, elige **Una encuesta propia** o prepárala desde la web.
 
 ## Quién puede elegir
 

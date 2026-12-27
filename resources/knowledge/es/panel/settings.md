@@ -26,7 +26,7 @@ En **Encuestas al terminar** hay una parte por cada tipo de actividad que ofrece
 3. Activa **Enviar sola al terminar** para que salga sin esperar a nadie, y elige en **Enviar a las … horas de terminar** cuándo (con 0, en cuanto termina). Si no, se avisa a quien la organiza para que la envíe con un clic.
 4. Elige los **Días abierta** de sus encuestas y marca **Anónima** si no deben guardar quién respondió qué.
 
-Lo que se elija en el campo **Encuesta al terminar** del formulario de cada actividad manda sobre estos ajustes (mira la guía de la encuesta al terminar).
+Lo que se elija en el campo **Encuesta al terminar** del formulario de cada actividad manda sobre estos ajustes (mira la guía de la encuesta al terminar). Las encuestas ya preparadas guardan su propio envío: para cambiarlo, abre cada una y ve a **Al terminar**.
 
 ## Resultados y archivos
 

@@ -87,6 +87,11 @@ final class EditSurvey extends EditRecord
             if (array_key_exists('closing_summary', $data)) {
                 $this->onField('data.closing_summary', fn () => $survey->chooseClosingSummary((bool) $data['closing_summary']));
             }
+            // Only in the data while the survey waits for its subject's end; the hours only when it
+            // goes out by itself
+            if (array_key_exists('send_on_end', $data) && $survey->isAwaitingSubjectEnd()) {
+                $survey->chooseEndSending((bool) $data['send_on_end'], SurveyFormData::sendDelayHours($data) ?? $survey->sendDelayHours());
+            }
             // Only in the data while the survey has to go out: its closing date is not chosen then
             if (array_key_exists('duration_days', $data)) {
                 $this->onField('data.duration_days', fn () => $survey->changeDuration(SurveyFormData::durationDays($data)));
