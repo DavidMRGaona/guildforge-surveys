@@ -233,6 +233,29 @@ final class SurveysPeriodTotalsSourceTest extends PeriodTotalsSourceTestCase
         $this->assertFigures(surveys: 1, responses: 1);
     }
 
+    /** A year may hold thousands of responses: each total is one count, and no row is ever read for it */
+    public function test_each_total_is_counted_in_the_database_without_reading_any_row(): void
+    {
+        $survey = $this->sentSurvey();
+        $this->activityResponse($survey);
+        $this->activityResponse($survey);
+        $source = $this->periodTotalsSource();
+        $year = $this->year(2030);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $totals = $source->totals($year);
+
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+        $this->assertCount(count($totals), $queries);
+
+        foreach ($totals as $position => $total) {
+            $this->assertStringStartsWith('select count(', $queries[$position], "«{$total->key}» reads the rows to count them.");
+            $this->assertStringNotContainsString('group by', $queries[$position], "«{$total->key}» reads a row per group.");
+        }
+    }
+
     /**
      * Never a 0: whoever reads the report could not see that something is missing. Each query fails
      * on its own, since the first failure hides whatever the other total does with one.
