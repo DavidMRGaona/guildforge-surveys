@@ -71,5 +71,5 @@ Si tu web tiene el módulo de notificaciones a canales, una encuesta general con
 ## Si algo no sale bien
 
 - **A alguien no le llega la invitación**: comprueba que estaba en la audiencia cuando se abrió la encuesta. Quien entra después en un rol no la recibe. Revisa también la carpeta de correo no deseado.
-- **No llegan los recordatorios**: la encuesta necesita un valor en **Recordatorio** y una fecha de **Cierre**.
+- **No llegan los recordatorios**: la encuesta necesita un valor en **Recordatorio** y un plazo (**Días abierta** o una fecha de **Cierre**).
 - **No ha llegado el resumen**: se envía al cerrarse, solo si la encuesta tenía **Resumen por correo al cerrar** marcado en ese momento.

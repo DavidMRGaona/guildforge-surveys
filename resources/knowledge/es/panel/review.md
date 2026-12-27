@@ -21,7 +21,7 @@ Si los ajustes piden revisión, las encuestas que los organizadores escriben o c
 ## Aprobar o rechazar
 
 1. Abre la encuesta y lee sus preguntas. Con **Vista previa**, en la cabecera de su ficha, la recorres en otra pestaña tal como la verá quien responde, sin guardar nada.
-2. Pulsa **Aprobar** (en la ficha o en el menú **⋯** de la lista) si está bien. Si aún no se había enviado, sale ahora a su audiencia y sus días abierta cuentan desde este momento. Si ya estaba abierta, vuelve a admitir respuestas.
+2. Pulsa **Aprobar** (en la ficha o en el menú **⋯** de la lista) si está bien. Si aún no se había enviado, sale ahora a su audiencia y sus días abierta cuentan desde este momento. Si ya estaba abierta, vuelve a admitir respuestas y los días abierta cuentan de nuevo, salvo que alguien le hubiera puesto un cierre posterior o la hubiera dejado sin cierre: eso se respeta.
 3. Si hay que cambiar algo, pulsa **Rechazar** (en el mismo sitio), explica en **Motivo del rechazo** qué hay que corregir y confirma. Vuelve a quien la organiza, que recibe el motivo por correo.
 
 ## Qué pasa por revisión

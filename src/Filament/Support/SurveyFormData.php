@@ -16,6 +16,9 @@ use Modules\Surveys\Domain\ValueObjects\ResultsSettings;
  */
 final class SurveyFormData
 {
+    /** What opening, closing or reviewing a survey changes: shown again in the form afterwards. */
+    public const array SET_BY_STATUS = ['status', 'opens_at', 'closes_at', 'duration_days'];
+
     /**
      * The stored survey as the form shows it: the definition as editor state and the two results
      * switches on their own fields.
@@ -44,6 +47,16 @@ final class SurveyFormData
 
         // The picker hands over a wall time in the storage zone (it converts from the display zone)
         return is_string($value) && $value !== '' ? CarbonImmutable::parse($value)->toDateTimeImmutable() : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function durationDays(array $data): ?int
+    {
+        $value = $data['duration_days'] ?? null;
+
+        return is_numeric($value) ? (int) $value : null;
     }
 
     /**

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Modules\Surveys\Filament\Resources\SurveyResource\Pages;
 
 use App\Filament\Concerns\HasKnowledgeGuideAction;
+use DateTimeImmutable;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Exceptions\InvalidSurveyDefinitionException;
 use Modules\Surveys\Domain\Exceptions\InvalidSurveyStateException;
 use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
@@ -31,7 +33,7 @@ final class EditSurvey extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ...SurveyHeaderActions::forEditPage(fn () => $this->refreshFormData(['status'])),
+            ...SurveyHeaderActions::forEditPage(fn () => $this->refreshFormData(SurveyFormData::SET_BY_STATUS)),
             ...SurveyHeaderActions::help($this->knowledgeGuideAction('surveys.panel.open-share-close')),
         ];
     }
@@ -85,13 +87,30 @@ final class EditSurvey extends EditRecord
             if (array_key_exists('closing_summary', $data)) {
                 $this->onField('data.closing_summary', fn () => $survey->chooseClosingSummary((bool) $data['closing_summary']));
             }
-            $this->onField('data.closes_at', fn () => $survey->reschedule(SurveyFormData::closesAt($data), SurveyFormData::reminderHoursBefore($data), now()->toDateTimeImmutable()));
+            // Only in the data while the survey has to go out: its closing date is not chosen then
+            if (array_key_exists('duration_days', $data)) {
+                $this->onField('data.duration_days', fn () => $survey->changeDuration(SurveyFormData::durationDays($data)));
+            }
+            $closesAt = array_key_exists('closes_at', $data) ? SurveyFormData::closesAt($data) : $survey->closesAt();
+            if (! $closesAt instanceof DateTimeImmutable && $this->openedSinceShown($survey)) {
+                $closesAt = $survey->closesAt();
+            }
+            $this->onField('data.closes_at', fn () => $survey->reschedule($closesAt, SurveyFormData::reminderHoursBefore($data), now()->toDateTimeImmutable()));
             $survey->changeResults(SurveyFormData::results($data, $survey->results()));
 
             $surveys->save($survey);
         });
 
         return $record->refresh();
+    }
+
+    /**
+     * Whether the survey went out after this page was shown (by itself, or opened elsewhere): the
+     * closing date it got then is not in the form, whose empty field must not erase it.
+     */
+    private function openedSinceShown(Survey $survey): bool
+    {
+        return $survey->wasOpened() && ($this->data['opens_at'] ?? null) === null;
     }
 
     /**
@@ -120,7 +139,7 @@ final class EditSurvey extends EditRecord
         return match ($field) {
             'data.anonymous' => 'anonymity',
             'data.audience_type' => 'audience_fixed',
-            'data.closes_at' => 'closing_date',
+            'data.closes_at', 'data.duration_days' => 'closing_date',
             'data.announce_in_channels' => 'announcement_fixed',
             'data.closing_summary' => 'closing_summary_fixed',
             default => 'locked_by_responses',
