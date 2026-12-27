@@ -275,6 +275,12 @@ return [
         'response_label' => 'Encuestas respondidas',
     ],
 
+    'period_totals' => [
+        'label' => 'Encuestas',
+        'answered_surveys' => 'Encuestas con respuestas',
+        'responses' => 'Respuestas recibidas',
+    ],
+
     'search' => [
         'label' => 'Encuestas',
         'item' => 'Encuesta',
