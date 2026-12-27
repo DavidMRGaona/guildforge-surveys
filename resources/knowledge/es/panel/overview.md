@@ -42,7 +42,13 @@ Una plantilla es un juego de preguntas para reutilizar. Al crear una encuesta de
 | **Abierta** | Acepta respuestas. Al abrirla, su audiencia queda fijada y se le avisa por correo. |
 | **Cerrada** | Ya no acepta respuestas, por fecha o a mano. No se puede volver a abrir. |
 
-Quien organiza una actividad ve, además, estados de la web: **Preparada** (lista para salir cuando termine), **Pendiente de enviar**, **Programada** y **Rechazada**.
+Debajo de **Borrador**, la lista y la ficha de la encuesta de una actividad dicen en qué punto está. Son los mismos estados que ve en la web quien la organiza:
+
+- **Preparada**: espera a que termine la actividad, y dice si saldrá sola o se ofrecerá a quien la organiza.
+- **Programada**: la actividad ya ha terminado y la encuesta sale sola en la fecha que indica.
+- **Pendiente de enviar**: la actividad ya ha terminado y falta que alguien la envíe.
+- **Rechazada**: no pasó la revisión, con el motivo.
+- **Descartada**: no se enviará. En la web ya no aparece.
 
 ## Anónimas o con nombre
 

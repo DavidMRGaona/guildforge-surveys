@@ -5,7 +5,7 @@ summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enl
 category: content
 audience: panel
 order: 66
-keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, imprimir qr, a4, a6, cambiar enlace, sin cuenta, recordatorio, cierre, días abierta, duración, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, imprimir qr, a4, a6, cambiar enlace, sin cuenta, recordatorio, cierre, días abierta, duración, cerrar encuesta, descartar, no enviar, recuperar, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
@@ -71,7 +71,22 @@ Antes de abrirla, pulsa **Vista previa** en la cabecera de su ficha. Se abre en 
 1. Revisa la encuesta y pulsa **Abrir**, en su ficha o en el menú **⋯** de la lista.
 2. Confirma. La encuesta pasa a **Abiertas** y se envía el correo a su audiencia.
 
+> [!WARNING]
+> Si la encuesta está preparada para cuando termine una actividad y la abres antes, se envía en ese momento y al terminar no sale otra. Por eso hay que marcar una casilla. Para que salga a su hora no hace falta abrirla: elige en **Al terminar** si se envía sola.
+
 Una encuesta general (sin mesa, torneo ni evento) también puede anunciarse en los canales de mensajería de la asociación con **Anunciar en los canales**, si tu web tiene instalado el módulo de notificaciones a canales. Se marca mientras es un borrador y solo se anuncia la primera apertura.
+
+## Descartar y recuperar
+
+Una encuesta de una actividad que aún no se ha enviado se puede descartar con **Descartar**, en el menú **⋯** de su ficha o de la lista. Nadie la recibe y deja de aparecer a quien la organiza, pero sigue en el panel con el estado "Descartada: no se enviará".
+
+Con **Recuperar**, en el mismo menú, vuelve a su sitio:
+
+- Si su actividad no ha terminado, queda preparada para el final, como estaba.
+- Si ya ha terminado, queda pendiente de enviar y hay que enviarla a mano, también si antes estaba programada.
+- Si la actividad se ha cancelado, no se puede recuperar.
+
+Una encuesta descartada no se puede abrir sin recuperarla antes.
 
 ## Cerrar
 

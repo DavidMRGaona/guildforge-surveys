@@ -6,6 +6,7 @@ namespace Modules\Surveys\Application\Services;
 
 use App\Application\Analytics\Services\UsagePublisherInterface;
 use App\Application\Surveys\DTOs\SurveySubjectDTO;
+use App\Application\Surveys\Enums\SurveySubjectStatus;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
 use DateTimeImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,6 +20,7 @@ use Modules\Surveys\Application\Contracts\SurveyRecipientStoreInterface;
 use Modules\Surveys\Application\Contracts\SurveySettingsInterface;
 use Modules\Surveys\Application\DTOs\OpenedSurveyDTO;
 use Modules\Surveys\Application\DTOs\PublicLinkDTO;
+use Modules\Surveys\Application\Exceptions\SubjectCancelledException;
 use Modules\Surveys\Application\Factories\SubjectSnapshotFactory;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Entities\SurveyTemplate;
@@ -31,6 +33,7 @@ use Modules\Surveys\Domain\Repositories\SurveyRepositoryInterface;
 use Modules\Surveys\Domain\Services\SurveyDefinitionValidator;
 use Modules\Surveys\Domain\ValueObjects\Definition\SurveyDefinition;
 use Modules\Surveys\Domain\ValueObjects\ResultsSettings;
+use Modules\Surveys\Domain\ValueObjects\SubjectSnapshot;
 use Modules\Surveys\Domain\ValueObjects\SurveyId;
 use Throwable;
 
@@ -133,6 +136,43 @@ final readonly class SurveyLifecycleService
         $this->surveys->save($survey);
 
         return $survey;
+    }
+
+    /**
+     * The survey is not to be sent: nobody receives it and its organizers no longer see it.
+     *
+     * @throws InvalidSurveyStateException when it already went out or waits for a moderator
+     */
+    public function dismiss(SurveyId $id, ?DateTimeImmutable $now = null): void
+    {
+        DB::transaction(function () use ($id, $now): void {
+            $survey = $this->surveys->findForUpdate($id);
+            $survey->dismiss($now ?? now()->toDateTimeImmutable());
+            $this->surveys->save($survey);
+        });
+    }
+
+    /**
+     * Takes back a survey dismissed without ever going out: it waits for its subject's end again
+     * or, once it ended, to be sent by hand.
+     *
+     * @throws InvalidSurveyStateException when it went out meanwhile
+     * @throws SubjectCancelledException when nobody is left to ask
+     */
+    public function takeBack(SurveyId $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            $survey = $this->surveys->findForUpdate($id);
+            $subject = $survey->subject();
+            // Without its module nobody can tell whether it was cancelled: it is taken back
+            if ($subject instanceof SubjectSnapshot
+                && $this->sources->source($subject->sourceType)?->find($subject->subjectId)?->status === SurveySubjectStatus::Cancelled) {
+                throw SubjectCancelledException::for($subject->sourceType, $subject->subjectId);
+            }
+
+            $survey->reconsider();
+            $this->surveys->save($survey);
+        });
     }
 
     /**

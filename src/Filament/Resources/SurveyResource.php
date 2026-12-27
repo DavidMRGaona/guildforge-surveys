@@ -29,6 +29,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Modules\Surveys\Application\Services\SurveyLifecycleService;
 use Modules\Surveys\Domain\Enums\AudienceType;
 use Modules\Surveys\Domain\Enums\PublicLinkMode;
@@ -42,6 +43,7 @@ use Modules\Surveys\Filament\Forms\DefinitionEditor;
 use Modules\Surveys\Filament\Resources\SurveyResource\Pages;
 use Modules\Surveys\Filament\Support\DefinitionFormState;
 use Modules\Surveys\Filament\Support\SubjectTypeOptions;
+use Modules\Surveys\Filament\Support\SurveyStateHint;
 use Modules\Surveys\Filament\Support\TemplateOptions;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Infrastructure\Services\SurveySettings;
@@ -99,6 +101,14 @@ final class SurveyResource extends BaseResource
             ->components([
                 Section::make(__('surveys::filament.survey.sections.general'))
                     ->schema([
+                        TextEntry::make('about')
+                            ->label(__('surveys::filament.survey.fields.subject'))
+                            ->state(static fn (?SurveyModel $record): ?string => self::about($record))
+                            ->visible(static fn (?SurveyModel $record): bool => self::about($record) !== null),
+                        TextEntry::make('state')
+                            ->label(__('surveys::filament.survey.fields.status'))
+                            ->state(static fn (?SurveyModel $record): ?string => $record instanceof SurveyModel ? SurveyStateHint::for($record) : null)
+                            ->visible(static fn (?SurveyModel $record): bool => $record instanceof SurveyModel && SurveyStateHint::for($record) !== null),
                         Select::make('template_id')
                             ->label(__('surveys::filament.survey.fields.template'))
                             ->helperText(__('surveys::filament.survey.fields.template_help'))
@@ -118,6 +128,25 @@ final class SurveyResource extends BaseResource
                             ->rows(2)
                             ->disabled($hasResponses),
                     ]),
+                // How it goes out once its subject ends, as in the organizer's editor
+                Section::make(__('surveys::filament.survey.sections.end_sending'))
+                    ->schema([
+                        Toggle::make('send_on_end')
+                            ->label(__('surveys::filament.survey.fields.send_on_end'))
+                            ->helperText(__('surveys::filament.survey.fields.send_on_end_help'))
+                            ->live(),
+                        TextInput::make('send_delay_hours')
+                            ->label(__('surveys::filament.survey.fields.send_delay_hours'))
+                            ->helperText(__('surveys::filament.survey.fields.send_delay_hours_help'))
+                            ->required()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(8760)
+                            ->suffix(__('surveys::filament.survey.fields.hours'))
+                            ->visible(static fn (Get $get): bool => (bool) $get('send_on_end')),
+                    ])
+                    ->columns(2)
+                    ->visible(static fn (?SurveyModel $record): bool => $record instanceof SurveyModel && SurveyStateHint::isAwaitingEnd($record)),
                 // Shown again while the survey takes responses, so the link can be shared after opening
                 Section::make(__('surveys::filament.survey.sections.public_link'))
                     ->schema([
@@ -253,6 +282,7 @@ final class SurveyResource extends BaseResource
                         : SubjectTypeOptions::label(TemplateUses::GENERAL))
                     ->description(static fn (SurveyModel $record): ?string => $record->subject_type === null ? null : SubjectTypeOptions::label($record->subject_type))
                     ->searchable(query: static fn (Builder $query, string $search): Builder => $query->whereLike('subject_snapshot->title', "%{$search}%"))
+                    ->wrap()
                     ->visibleFrom('xl')
                     ->wrapHeader(),
                 TextColumn::make('kind')
@@ -271,12 +301,9 @@ final class SurveyResource extends BaseResource
                         default => 'warning',
                     })
                     ->formatStateUsing(static fn (string $state): string => self::statusOptions()[$state] ?? $state)
-                    // Prepared by its organizers for the end of what it is about: it waits for it
-                    ->description(static fn (SurveyModel $record): ?string => $record->subject_end_key !== null && $record->subject_ended_at === null && $record->opens_at === null
-                        ? ($record->send_on_end
-                            ? (string) __('surveys::filament.survey.awaiting_end_auto', ['hours' => $record->send_delay_hours])
-                            : (string) __('surveys::filament.survey.awaiting_end_one_click'))
-                        : null)
+                    // When a draft goes out, that it will not or why it was rejected
+                    ->description(static fn (SurveyModel $record): ?string => ($hint = SurveyStateHint::for($record)) === null ? null : Str::limit($hint, 80))
+                    ->wrap()
                     ->wrapHeader(),
                 IconColumn::make('anonymous')
                     ->label(__('surveys::filament.survey.fields.anonymous'))
@@ -327,6 +354,8 @@ final class SurveyResource extends BaseResource
                     SurveyActions::results(),
                     SurveyActions::open(),
                     SurveyActions::close(),
+                    SurveyActions::dismiss(),
+                    SurveyActions::takeBack(),
                     SurveyActions::duplicate(),
                     SurveyActions::saveAsTemplate(),
                     SurveyActions::delete(),
@@ -410,6 +439,19 @@ final class SurveyResource extends BaseResource
         }
 
         return $options;
+    }
+
+    /**
+     * What the survey is about, with its type; null for a general one. From the snapshot, so it
+     * outlives the subject and the module that offered it.
+     */
+    private static function about(?SurveyModel $record): ?string
+    {
+        if (! self::isSubjectSurvey($record) || ! is_string($record->subject_snapshot['title'] ?? null)) {
+            return null;
+        }
+
+        return "{$record->subject_snapshot['title']} (".SubjectTypeOptions::label((string) $record->subject_type).')';
     }
 
     /**
