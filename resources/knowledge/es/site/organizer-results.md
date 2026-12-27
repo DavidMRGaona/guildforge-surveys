@@ -19,7 +19,7 @@ En cuanto una encuesta de lo que organizas sale, puedes ver sus resultados. Si h
 2. Arriba está la **Participación**: las **Respuestas** y la **Tasa de respuesta**.
 3. Debajo, cada pregunta tiene su gráfica y una tabla con los datos. Las respuestas de texto salen en una lista.
 
-En una encuesta **anónima** ves el total de cada pregunta, nunca quién respondió qué. Sus resultados salen cuando cierra y solo con un mínimo de respuestas. Mientras tanto ves la lista de **Preguntas enviadas**, con sus opciones y sin ninguna respuesta. En una encuesta con nombre, en las votaciones ves quién eligió cada opción.
+En una encuesta **anónima** ves el total de cada pregunta, nunca quién respondió qué. Sus resultados salen cuando cierra y solo con un mínimo de respuestas. Mientras tanto ves la lista de **Preguntas enviadas**, con sus opciones y sin ninguna respuesta. En una encuesta con nombre, en las votaciones ves quién eligió cada opción, por su nombre público. Quien no lo tiene sale como "Participante sin nombre público", y quien se apuntó sin cuenta, con el nombre que dio.
 
 ## Elegir qué se ve
 

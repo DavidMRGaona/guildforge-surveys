@@ -65,12 +65,13 @@ final readonly class ResultsService
             static fn (Question $question): bool => $questionIds === null || in_array($question->id, $questionIds, true),
         ));
 
-        return $this->build($survey, $responses, $reason, $questions, forRespondents: false, withHidden: true);
+        return $this->build($survey, $responses, $reason, $questions, VoterNames::AccountName, forRespondents: false, withHidden: true);
     }
 
     /**
      * What the subject's organizer sees on the public site: the panel's rule, without the
-     * questions the survey hides from its results.
+     * questions the survey hides from its results, and with the public names: organizing something
+     * makes nobody part of the team (surveys#210).
      */
     public function forOrganizer(SurveyId $id, ?DateTimeImmutable $now = null): SurveyResultsDTO
     {
@@ -83,7 +84,7 @@ final readonly class ResultsService
             static fn (Question $question): bool => ! $survey->results()->isHidden($question->id),
         ));
 
-        return $this->build($survey, $responses, $reason, $questions, forRespondents: false);
+        return $this->build($survey, $responses, $reason, $questions, VoterNames::PublicName, forRespondents: false);
     }
 
     /**
@@ -109,7 +110,7 @@ final readonly class ResultsService
             static fn (Question $question): bool => ! $question->type->isFreeText() && $question->type !== QuestionType::File && ! $survey->results()->isHidden($question->id),
         ));
 
-        return $this->build($survey, $responses, $reason, $questions, forRespondents: true);
+        return $this->build($survey, $responses, $reason, $questions, VoterNames::PublicName, forRespondents: true);
     }
 
     /**
@@ -146,7 +147,7 @@ final readonly class ResultsService
     /**
      * @param  list<Question>  $questions
      */
-    private function build(Survey $survey, int $responses, ?string $reason, array $questions, bool $forRespondents, bool $withHidden = false): SurveyResultsDTO
+    private function build(Survey $survey, int $responses, ?string $reason, array $questions, VoterNames $names, bool $forRespondents, bool $withHidden = false): SurveyResultsDTO
     {
         $audience = $survey->audienceSize();
         $rate = $audience > 0 ? round($responses / $audience, 4) : null;
@@ -168,7 +169,6 @@ final readonly class ResultsService
         $texts = $forRespondents ? [] : $this->query->texts($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type->isFreeText() || $type->allowsOther()));
         // Only a named survey knows whose a text or a file was
         $removed = $forRespondents || $survey->isAnonymous() ? [] : $this->query->removedCounts($id, $ids);
-        $names = $forRespondents ? VoterNames::PublicName : VoterNames::AccountName;
         $voters = ! $survey->isAnonymous() && $survey->kind() === SurveyKind::Poll ? $this->query->voters($id, $optionIds, $names) : [];
         // Who can make each slot is the point of a named availability survey
         $cellVoters = $survey->isAnonymous() ? [] : $this->query->cellVoters($id, $this->idsOf($questions, static fn (QuestionType $type): bool => $type === QuestionType::Availability), $names);
@@ -187,7 +187,7 @@ final readonly class ResultsService
             return $counts['all'];
         };
         // Scores are the organizer's: whoever answers only sees their own, once, on sending
-        [$quiz, $correct] = ($forRespondents ? null : $this->quizzes->calculate($survey, $minimum)) ?? [null, []];
+        [$quiz, $correct] = ($forRespondents ? null : $this->quizzes->calculate($survey, $minimum, $names)) ?? [null, []];
 
         $results = [];
         foreach ($questions as $question) {
@@ -427,7 +427,8 @@ final readonly class ResultsService
 
         $navigator = new SectionNavigator;
         $counts = [];
-        foreach ($this->query->responseValues($survey->id(), $definition->branchingQuestionIds()) as $response) {
+        // The names are not read here
+        foreach ($this->query->responseValues($survey->id(), $definition->branchingQuestionIds(), VoterNames::PublicName) as $response) {
             foreach ($navigator->reachedQuestionIds($definition, new Submission($response['values'])) as $questionId) {
                 $counts[$questionId] ??= ['all' => 0, 'verified' => 0];
                 $counts[$questionId]['all']++;

@@ -8,6 +8,7 @@ use Modules\Surveys\Application\Contracts\SurveyResultsQueryInterface;
 use Modules\Surveys\Application\DTOs\Results\QuizResultDTO;
 use Modules\Surveys\Application\DTOs\Results\QuizScoreCountDTO;
 use Modules\Surveys\Application\DTOs\Results\QuizStandingDTO;
+use Modules\Surveys\Application\Enums\VoterNames;
 use Modules\Surveys\Domain\Entities\Survey;
 use Modules\Surveys\Domain\Services\QuizScorer;
 use Modules\Surveys\Domain\ValueObjects\Definition\Question;
@@ -30,7 +31,7 @@ final readonly class QuizResultsCalculator
      *
      * @return array{QuizResultDTO, array<string, int>}|null null when the survey is not a quiz
      */
-    public function calculate(Survey $survey, int $minimum): ?array
+    public function calculate(Survey $survey, int $minimum, VoterNames $names): ?array
     {
         $definition = $survey->definition();
         if (! $definition->quiz instanceof QuizSettings) {
@@ -45,7 +46,7 @@ final readonly class QuizResultsCalculator
         $correct = array_fill_keys($ids, 0);
         $scores = [];
         $standings = [];
-        foreach ($this->query->responseValues($survey->id(), $ids) as $response) {
+        foreach ($this->query->responseValues($survey->id(), $ids, $names) as $response) {
             $submission = new Submission($response['values']);
             $points = 0;
             foreach ($scored as $question) {

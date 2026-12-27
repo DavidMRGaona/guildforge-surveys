@@ -48,7 +48,7 @@ final class SurveysPolicyPieces extends AbstractPrivacyPolicyPieces
     public function recipients(): array
     {
         return [
-            new PolicyLineDTO('Quienes organizan la actividad o gestionan las encuestas, que en las encuestas con nombre pueden ver qué respondió. En las anónimas, el sitio no guarda quién respondió qué.', order: 1),
+            new PolicyLineDTO('Quienes organizan la actividad, que en las encuestas con nombre pueden ver qué respondió, con su nombre público o, si no tiene cuenta, con el nombre que dio al inscribirse. Quienes gestionan las encuestas de la asociación ven el nombre de su cuenta. En las anónimas, el sitio no guarda quién respondió qué.', order: 1),
             new PolicyLineDTO('Las demás personas a las que va dirigida una encuesta con nombre, que pueden ver, con su nombre público o, si no tiene cuenta, con el nombre que dio al inscribirse, qué votó o qué fechas le van bien, si la encuesta enseña sus resultados.', order: 2),
         ];
     }
