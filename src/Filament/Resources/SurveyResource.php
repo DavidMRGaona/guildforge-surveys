@@ -191,11 +191,22 @@ final class SurveyResource extends BaseResource
                     ->columns(2),
                 Section::make(__('surveys::filament.survey.sections.schedule'))
                     ->schema([
+                        // Opening counts these days and sets the closing date, so until then the
+                        // days are what can be chosen (as in the organizer's editor)
+                        TextInput::make('duration_days')
+                            ->label(__('surveys::filament.survey.fields.duration_days'))
+                            ->helperText(__('surveys::filament.survey.fields.duration_days_help'))
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(365)
+                            ->suffix(__('surveys::filament.survey.fields.days'))
+                            ->visible(self::lastsFromOpening(...)),
                         DateTimePicker::make('closes_at')
                             ->label(__('surveys::filament.survey.fields.closes_at'))
                             ->native(false)
                             ->displayFormat('d/m/Y H:i')
                             ->seconds(false)
+                            ->hidden(self::lastsFromOpening(...))
                             ->default(static fn (): string => now()->addDays(app(SurveySettings::class)->defaultCloseDays())->startOfHour()->toDateTimeString()),
                         TextInput::make('reminder_hours_before')
                             ->label(__('surveys::filament.survey.fields.reminder'))
@@ -399,6 +410,14 @@ final class SurveyResource extends BaseResource
         }
 
         return $options;
+    }
+
+    /**
+     * Whether the survey still has to go out and will stay open some days from then.
+     */
+    private static function lastsFromOpening(?SurveyModel $record): bool
+    {
+        return $record instanceof SurveyModel && $record->duration_days !== null && $record->opens_at === null;
     }
 
     /**

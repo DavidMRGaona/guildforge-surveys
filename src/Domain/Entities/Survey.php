@@ -82,9 +82,7 @@ final class Survey
             throw InvalidSurveyStateException::cannotOpen($this->id->value, $this->status->value);
         }
 
-        if ($this->durationDays !== null) {
-            $this->closesAt = $now->modify("+{$this->durationDays} days");
-        }
+        $this->countDurationFrom($now);
 
         if ($this->closesAt instanceof DateTimeImmutable && $this->closesAt <= $now) {
             throw InvalidSurveyStateException::closingDateInThePast($this->id->value);
@@ -181,9 +179,7 @@ final class Survey
             return;
         }
 
-        if ($this->durationDays !== null) {
-            $this->closesAt = $now->modify("+{$this->durationDays} days");
-        }
+        $this->countDurationFrom($now);
         $this->status = SurveyStatus::Open;
     }
 
@@ -390,6 +386,25 @@ final class Survey
         $this->status = SurveyStatus::Draft;
         $this->dismissedAt = $now;
         $this->scheduledSendAt = null;
+    }
+
+    /**
+     * The closing date of a survey that lasts some days, counted from now. Going back to taking
+     * responses never brings it forward: a later date set by hand while it was open, or none,
+     * stays (surveys#213).
+     */
+    private function countDurationFrom(DateTimeImmutable $now): void
+    {
+        if ($this->durationDays === null) {
+            return;
+        }
+
+        $closesAt = $now->modify("+{$this->durationDays} days");
+        if ($this->wasOpened() && (! $this->closesAt instanceof DateTimeImmutable || $this->closesAt > $closesAt)) {
+            return;
+        }
+
+        $this->closesAt = $closesAt;
     }
 
     private function assertPendingReview(): void

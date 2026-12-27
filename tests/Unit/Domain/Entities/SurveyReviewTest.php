@@ -80,6 +80,43 @@ final class SurveyReviewTest extends TestCase
         $this->assertEquals($this->now, $survey->opensAt());
     }
 
+    public function test_approving_a_reopened_survey_keeps_a_later_closing_date_chosen_by_hand(): void
+    {
+        $survey = $this->openedForAWeek();
+        $chosen = $this->now->modify('+20 days');
+        $survey->reschedule($chosen, null, $this->now);
+        $survey->submitForReview('organizer-1', $this->now->modify('+1 day'));
+
+        $survey->approve('moderator-1', $this->now->modify('+2 days'));
+
+        $this->assertEquals($chosen, $survey->closesAt());
+        $this->assertSame(7, $survey->durationDays());
+    }
+
+    public function test_approving_a_reopened_survey_keeps_it_without_a_closing_date(): void
+    {
+        $survey = $this->openedForAWeek();
+        $survey->reschedule(null, null, $this->now);
+        $survey->submitForReview('organizer-1', $this->now->modify('+1 day'));
+
+        $survey->approve('moderator-1', $this->now->modify('+2 days'));
+
+        $this->assertNull($survey->closesAt());
+    }
+
+    public function test_reopening_after_a_rejection_keeps_a_later_closing_date_chosen_by_hand(): void
+    {
+        $survey = $this->openedForAWeek();
+        $chosen = $this->now->modify('+20 days');
+        $survey->reschedule($chosen, null, $this->now);
+        $survey->submitForReview('organizer-1', $this->now);
+        $survey->reject('moderator-1', 'Falta una pregunta', $this->now);
+
+        $survey->open($this->now->modify('+1 day'));
+
+        $this->assertEquals($chosen, $survey->closesAt());
+    }
+
     public function test_reopening_after_a_rejection_keeps_the_first_opening(): void
     {
         $survey = $this->survey();
@@ -232,6 +269,15 @@ final class SurveyReviewTest extends TestCase
         $data = $definition->toArray();
         $data['sections'][0]['questions'][0]['help'] = 'Ayuda nueva';
         $this->assertTrue($survey->contentDiffers('Encuesta de ejemplo', null, SurveyDefinition::fromArray($data)));
+    }
+
+    private function openedForAWeek(): Survey
+    {
+        $survey = $this->survey();
+        $survey->changeDuration(7);
+        $survey->open($this->now);
+
+        return $survey;
     }
 
     private function survey(): Survey

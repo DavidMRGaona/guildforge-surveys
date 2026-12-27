@@ -5,7 +5,7 @@ summary: Elige a quién va una encuesta y cuánto dura, ábrela, comparte su enl
 category: content
 audience: panel
 order: 66
-keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, imprimir qr, a4, a6, cambiar enlace, sin cuenta, recordatorio, cierre, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
+keywords: [abrir encuesta, enviar encuesta, lanzar, publicar encuesta, audiencia, a quién va, socios, roles, participantes, enlace público, compartir, copiar enlace, código qr, qr, cartel, imprimir qr, a4, a6, cambiar enlace, sin cuenta, recordatorio, cierre, días abierta, duración, cerrar encuesta, duplicar, copiar a otra actividad, repetir, borrar encuesta, anunciar, canales, telegram, discord]
 related: [surveys.panel.create-survey, surveys.panel.notifications, surveys.panel.anonymity, surveys.panel.results]
 conditions:
   permissions:
@@ -27,6 +27,7 @@ La audiencia se fija al abrir: quien entre después en un rol no la recibe. Si n
 ## Plazo
 
 - **Cierre**: cuándo deja de admitir respuestas. Por defecto, los días que marquen los ajustes. Conviene ponerlo siempre: los datos de quien responde sin cuenta se borran al pasar un plazo desde el cierre (mira la guía de anonimato).
+- **Días abierta**: sale en lugar de **Cierre** en las encuestas de una mesa, un torneo o un evento, hasta que se envían. Cuentan desde que se envía la encuesta o, si necesita revisión, desde que la aprueban. Al enviarse, la ficha pasa a mostrar el **Cierre** que ha salido de esos días, y ahí puedes cambiarlo. Si prefieres una fecha fija desde el principio, deja los días en blanco, guarda y elige el **Cierre**.
 - **Recordatorio**: cuántas horas antes del cierre se recuerda a quien aún no ha respondido. Vacío, no hay recordatorio.
 
 ## Resultados
