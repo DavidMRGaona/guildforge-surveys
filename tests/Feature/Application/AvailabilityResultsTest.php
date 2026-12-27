@@ -106,9 +106,9 @@ final class AvailabilityResultsTest extends ModuleTestCase
         $this->assertSame([['Persona A', 'Persona B'], [], []], [$slots[0]->yesNames, $slots[0]->ifNeededNames, $slots[0]->noNames]);
         $this->assertSame([[], ['Persona A'], ['Persona B']], [$slots[1]->yesNames, $slots[1]->ifNeededNames, $slots[1]->noNames]);
 
-        // Whoever organizes or manages reads the account names (surveys#207)
-        foreach ([$this->results->forOrganizer($named), $this->results->forPanel($named)] as $results) {
-            $this->assertSame(['Cuenta A', 'Cuenta B'], $this->question($results)->availability->slots[0]->yesNames ?? []);
+        // Whoever organizes reads the public names on the website, and the team the account names in the panel (surveys#210)
+        foreach ([[$this->results->forOrganizer($named), ['Persona A', 'Persona B']], [$this->results->forPanel($named), ['Cuenta A', 'Cuenta B']]] as [$results, $names]) {
+            $this->assertSame($names, $this->question($results)->availability->slots[0]->yesNames ?? []);
         }
 
         $anonymous = $this->openAvailability(anonymous: true);

@@ -76,7 +76,7 @@ final class QuizResultsTest extends ModuleTestCase
         $leaderboard = $this->quiz($this->results->forOrganizer($id))->leaderboard ?? [];
 
         $this->assertSame(
-            [['Cuenta A', 5, 1], ['Cuenta C', 5, 1], ['Cuenta B', 0, 3]],
+            [['Persona A', 5, 1], ['Persona C', 5, 1], ['Persona B', 0, 3]],
             array_map(static fn (QuizStandingDTO $standing): array => [$standing->name, $standing->points, $standing->rank], $leaderboard),
         );
     }

@@ -32,7 +32,7 @@ La audiencia se fija al abrir: quien entre después en un rol no la recibe. Si n
 ## Resultados
 
 - **Resultados en directo**: los resultados se ven mientras está abierta. En una encuesta anónima, sin esto los resultados esperan al cierre.
-- **Quien responde ve los resultados**: además de quien la gestiona, los ve quien la ha respondido. En una encuesta con nombre, ahí sale el nombre público de cada persona, no el de su cuenta.
+- **Quien responde ve los resultados**: además de quien la gestiona, los ve quien la ha respondido. En una encuesta con nombre, ahí sale el nombre público de cada persona, no el de su cuenta. Lo mismo ve en la web quien organiza la actividad.
 - **Resumen por correo al cerrar**: al cerrarse, quienes la organizan y quien la creó reciben un resumen (mira la guía de avisos y correos).
 
 ## Enlace público

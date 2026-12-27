@@ -10,9 +10,9 @@ namespace Modules\Surveys\Application\Enums;
  */
 enum VoterNames
 {
-    /** The public name, for the other people a survey is sent to */
+    /** The public name, for everybody on the website: whoever answers and whoever organizes (surveys#210) */
     case PublicName;
 
-    /** The account name, only for whoever organizes or manages the survey */
+    /** The account name, only for the team, in the panel */
     case AccountName;
 }

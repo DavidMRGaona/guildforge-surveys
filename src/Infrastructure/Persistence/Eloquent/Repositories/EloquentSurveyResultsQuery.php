@@ -199,7 +199,7 @@ final class EloquentSurveyResultsQuery implements SurveyResultsQueryInterface
         return $voters;
     }
 
-    public function responseValues(SurveyId $surveyId, array $questionIds): array
+    public function responseValues(SurveyId $surveyId, array $questionIds, VoterNames $names): array
     {
         $values = [];
         foreach ($this->answers($surveyId, $questionIds)->select(['a.response_id', 'a.question_id', 'a.option_id', 'a.row_id', 'a.text_value', 'a.number_value'])->get() as $row) {
@@ -216,12 +216,11 @@ final class EloquentSurveyResultsQuery implements SurveyResultsQueryInterface
         $rows = DB::table('surveys_responses as r')
             ->leftJoin('users as u', 'u.id', '=', 'r.user_id')
             ->where('r.survey_id', $surveyId->value)
-            ->get(['r.id', 'r.verified', 'u.name as user_name', 'r.guest_name']);
+            ->get(['r.id', 'r.verified', ...self::NAME_COLUMNS]);
         foreach ($rows as $response) {
-            $name = $response->user_name ?? $response->guest_name;
             $responses[] = [
                 'verified' => (bool) $response->verified,
-                'name' => is_string($name) && $name !== '' ? $name : null,
+                'name' => $this->nameOf($response, $names),
                 'values' => $values[$this->string($response->id)] ?? [],
             ];
         }

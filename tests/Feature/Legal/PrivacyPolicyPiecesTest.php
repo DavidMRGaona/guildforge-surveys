@@ -39,7 +39,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertNotContains('surveys', $policy->reserveModules);
         $this->assertNotContains('surveys', array_map(static fn ($gap): string => $gap->module, $policy->gaps));
 
-        foreach (['<h3>Encuestas</h3>', '<h3>Gestión de encuestas</h3>', 'Quienes organizan la actividad o gestionan las encuestas', 'una huella de su correo, que por sí sola no permite recuperarlo'] as $said) {
+        foreach (['<h3>Encuestas</h3>', '<h3>Gestión de encuestas</h3>', 'Quienes organizan la actividad, que en las encuestas con nombre pueden ver qué respondió, con su nombre público', 'una huella de su correo, que por sí sola no permite recuperarlo'] as $said) {
             $this->assertStringContainsString($said, $policy->html);
         }
     }
