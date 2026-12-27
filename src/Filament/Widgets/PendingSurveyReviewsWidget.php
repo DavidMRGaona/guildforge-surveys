@@ -9,6 +9,7 @@ use App\Filament\Actions\RowDetailsAction;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -17,8 +18,8 @@ use Modules\Surveys\Filament\Resources\SurveyResource;
 use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 
 /**
- * Surveys changed outside the panel that wait for a moderator, oldest first. Shown only while
- * there is one, and only to whoever holds surveys.moderate.
+ * Surveys changed outside the panel that wait for a moderator, oldest first. On the dashboard only
+ * while there is one, and only for whoever holds surveys.moderate.
  */
 final class PendingSurveyReviewsWidget extends BaseWidget
 {
@@ -26,16 +27,31 @@ final class PendingSurveyReviewsWidget extends BaseWidget
 
     protected static ?int $sort = 10;
 
+    /**
+     * Whether the dashboard has it when it is loaded: with none waiting there is nothing to show
+     */
     public static function canView(): bool
     {
-        return auth()->user()?->can('moderate', new SurveyModel) === true
+        return self::mayModerate()
             && SurveyModel::query()->where('status', SurveyStatus::PendingReview->value)->exists();
+    }
+
+    /**
+     * Filament asks canView() again at every request of the widget. Once it is on the page only the
+     * permission counts: when the last survey is reviewed meanwhile, the table is empty, not forbidden.
+     */
+    #[Unexposed]
+    public function bootCanAuthorizeAccess(): void
+    {
+        abort_unless(self::mayModerate(), 403);
     }
 
     public function table(Table $table): Table
     {
         return $table
             ->heading(__('surveys::filament.widgets.pending_reviews.title'))
+            ->emptyStateHeading(__('surveys::filament.widgets.pending_reviews.empty'))
+            ->emptyStateIcon('heroicon-o-check-circle')
             ->query(SurveyModel::query()->where('status', SurveyStatus::PendingReview->value)->orderBy('submitted_for_review_at'))
             ->columns([
                 TextColumn::make('title')
@@ -70,6 +86,11 @@ final class PendingSurveyReviewsWidget extends BaseWidget
             ])
             ->paginated([$this->limit()])
             ->defaultPaginationPageOption($this->limit());
+    }
+
+    private static function mayModerate(): bool
+    {
+        return auth()->user()?->can('moderate', new SurveyModel) === true;
     }
 
     private function limit(): int

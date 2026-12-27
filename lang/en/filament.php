@@ -393,6 +393,7 @@ return [
     'widgets' => [
         'pending_reviews' => [
             'title' => 'Surveys pending review',
+            'empty' => 'There are no surveys left to review',
             'subject' => 'About',
             'sent_by' => 'Sent by',
             'sent_at' => 'Sent on',
