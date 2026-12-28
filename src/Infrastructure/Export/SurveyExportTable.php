@@ -99,6 +99,7 @@ final readonly class SurveyExportTable
             array_map(static fn (mixed $header): string => is_string($header) ? $header : '', $headers),
             $this->rows($survey, $columns, $withheld, $withScore, $this->files($survey)),
             Str::slug($survey->title()).'-'.$this->timezone->today()->format('Y-m-d'),
+            $survey->title(),
         );
     }
 
