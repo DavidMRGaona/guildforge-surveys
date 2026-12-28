@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Surveys\Tests\Feature\Infrastructure;
 
+use App\Application\Services\TimezoneServiceInterface;
+use DOMDocument;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Surveys\Application\DTOs\Respondent;
 use Modules\Surveys\Application\Services\SubmissionService;
@@ -19,6 +22,7 @@ use Modules\Surveys\Infrastructure\Export\CsvSurveyExport;
 use Modules\Surveys\Infrastructure\Export\ExportTable;
 use Modules\Surveys\Infrastructure\Export\SurveyExportTable;
 use Modules\Surveys\Infrastructure\Export\XlsxSurveyExport;
+use Modules\Surveys\Infrastructure\Persistence\Eloquent\Models\SurveyModel;
 use Modules\Surveys\Tests\Feature\Application\AvailabilityResultsTest;
 use Modules\Surveys\Tests\Support\AnswersExampleSurveys;
 use Modules\Surveys\Tests\Support\ExampleThingSource;
@@ -27,6 +31,7 @@ use Modules\Surveys\Tests\Unit\Domain\ValueObjects\Definition\SurveyDefinitionTe
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
+use ZipArchive;
 
 final class SurveyExportTest extends ModuleTestCase
 {
@@ -226,7 +231,7 @@ final class SurveyExportTest extends ModuleTestCase
         $output = fopen('php://memory', 'w+b');
         $this->assertIsResource($output);
 
-        (new CsvSurveyExport)->write(new ExportTable(['Pregunta,=1+1', 'Otra', 'Nota', 'Nada'], $rows, 'encuesta'), $output);
+        (new CsvSurveyExport)->write(new ExportTable(['Pregunta,=1+1', 'Otra', 'Nota', 'Nada'], $rows, 'encuesta', 'Encuesta'), $output);
 
         foreach ([';', ',', "\t"] as $separator) {
             fseek($output, 3);
@@ -269,6 +274,38 @@ final class SurveyExportTest extends ModuleTestCase
         $this->assertContains('Luz, -5 €', $read[1]);
     }
 
+    /**
+     * Whoever opens it reads which survey it is of, and the name of nobody who answered or downloads it
+     */
+    public function test_the_properties_of_the_excel_file_say_the_survey_and_nothing_else(): void
+    {
+        [$id] = $this->openForm(anonymous: false);
+        $this->answer($id, 0);
+
+        $parts = $this->parts($this->excel($this->app->make(SurveyExportTable::class)->build($id)));
+
+        foreach ($parts as $name => $part) {
+            $this->assertDoesNotMatchRegularExpression('/openspout|untitled/i', $part, $name);
+        }
+        $this->assertSame(
+            ['Encuesta de ejemplo', '', '', ''],
+            [$this->property($parts, 'title'), $this->property($parts, 'creator'), $this->property($parts, 'lastModifiedBy'), $this->property($parts, 'Application', 'docProps/app.xml')],
+        );
+    }
+
+    public function test_the_title_of_a_survey_never_breaks_its_excel_file(): void
+    {
+        [$id] = $this->openForm(anonymous: false);
+        $title = "Dados \u{1}& <b>tablero</b>\u{FFFE}\u{FFFF}\x1F\n¿Cuál?";
+        SurveyModel::query()->whereKey($id->value)->update(['title' => $title]);
+        $table = $this->app->make(SurveyExportTable::class)->build($id);
+
+        $parts = $this->parts($this->excel($table));
+
+        $this->assertSame('Dados & <b>tablero</b> ¿Cuál?', $this->property($parts, 'title'));
+        $this->assertSame(Str::slug($title).'-'.$this->app->make(TimezoneServiceInterface::class)->today()->format('Y-m-d'), $table->fileName);
+    }
+
     public function test_the_results_page_offers_the_downloads_only_while_the_results_are_visible(): void
     {
         $this->registerOnAdminPanel([SurveyResource::class]);
@@ -288,6 +325,54 @@ final class SurveyExportTest extends ModuleTestCase
         Livewire::test(ViewSurveyResults::class, ['record' => $anonymous->value])
             ->assertActionHidden('export_csv')
             ->assertActionHidden('export_xlsx');
+    }
+
+    private function excel(ExportTable $table): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'survey');
+        $this->assertIsString($path);
+        (new XlsxSurveyExport)->writeToFile($table, $path);
+        $bytes = (string) file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
+
+    /**
+     * What a workbook is made of, by name
+     *
+     * @return array<string, string>
+     */
+    private function parts(string $bytes): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'survey');
+        $this->assertIsString($path);
+        file_put_contents($path, $bytes);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $parts = [];
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $parts[(string) $zip->getNameIndex($index)] = (string) $zip->getFromIndex($index);
+        }
+
+        $zip->close();
+        unlink($path);
+
+        return $parts;
+    }
+
+    /**
+     * One of its properties, as whoever opens it reads it
+     *
+     * @param  array<string, string>  $parts
+     */
+    private function property(array $parts, string $name, string $part = 'docProps/core.xml'): string
+    {
+        $document = new DOMDocument;
+        $this->assertTrue($document->loadXML($parts[$part]), 'It cannot be opened');
+
+        return (string) $document->getElementsByTagNameNS('*', $name)->item(0)?->textContent;
     }
 
     /**
